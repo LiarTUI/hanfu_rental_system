@@ -1,8 +1,24 @@
+import {
+  cancelOrder,
+  getMyOrders,
+  payOrder,
+  returnOrder,
+  type MyOrderData,
+} from '@/services/order';
 import { UserOutlined } from '@ant-design/icons';
 import { useNavigate } from '@umijs/max';
-import { Avatar, Layout, message, Modal, Upload } from 'antd';
+import {
+  Avatar,
+  Input,
+  Layout,
+  message,
+  Modal,
+  Popconfirm,
+  Spin,
+  Upload,
+} from 'antd';
 import { useEffect, useState } from 'react';
-import { IconFont, useAuth } from 'shared';
+import { IconFont, ORDER_STATUS, useAuth } from 'shared';
 import { uploadAvatar } from '../../services/user';
 import styles from './index.less';
 const { Header, Sider, Content } = Layout;
@@ -14,7 +30,7 @@ const menus = [
   { key: 'favorites', label: '我的雅集', note: '收藏' },
 ];
 
-// ========== 契书状态 tab 与文案 ==========
+// ========== 契书状态 tab ==========
 const statusTabs = [
   { key: 'inProgress', label: '进行中' },
   { key: 'pending', label: '待履约' },
@@ -22,75 +38,17 @@ const statusTabs = [
   { key: 'archived', label: '已归档' },
 ];
 
-const statusMeta: Record<string, { label: string; red?: boolean }> = {
-  inProgress: { label: '履约中', red: true },
-  pending: { label: '待履约' },
-  checking: { label: '待查验' },
-  archived: { label: '已归档' },
+// 后端订单状态（0待支付/1待发货/2租赁中/3待归还/4结算定损中/5已完成/6已退款关闭）→ 契书 tab
+const statusGroup: Record<string, number[]> = {
+  inProgress: [2, 3],
+  pending: [0, 1],
+  checking: [4],
+  archived: [5, 6],
 };
 
-// ========== 契书数据 ==========
-// TODO: 以下为占位样例数据，对接接口后整体替换：
-//       - imgs 填本地 import 或后端 URL，为空时显示灰色占位块
-//       - tab 上的数量按 status 从列表自动统计，无需单独维护
-interface ContractItem {
-  id: string; // 契书编号
-  status: 'inProgress' | 'pending' | 'checking' | 'archived';
-  remainText: string; // 剩余时间，仅履约中展示
-  dateRange: string; // 核定履约日期
-  plan: string; // 方案
-  count: number; // 包含单品件数
-  merchant: string; // 所属商家
-  deposit: number; // 押金
-  imgs: string[];
-}
-
-const contractList: ContractItem[] = [
-  {
-    id: 'YS-20261015001',
-    status: 'inProgress',
-    remainText: '1 天 14 小时',
-    dateRange: '10月15日 ~ 10月17日',
-    plan: '大明风华 · 织金马面裙组合',
-    count: 3,
-    merchant: '织造司',
-    deposit: 500,
-    imgs: ['', ''],
-  },
-  {
-    id: 'YS-20261018002',
-    status: 'pending',
-    remainText: '',
-    dateRange: '10月18日 ~ 10月20日',
-    plan: '大宋风华 · 对襟褙子套装',
-    count: 2,
-    merchant: '重回汉唐',
-    deposit: 300,
-    imgs: [''],
-  },
-  {
-    id: 'YS-20261012003',
-    status: 'checking',
-    remainText: '',
-    dateRange: '10月12日 ~ 10月14日',
-    plan: '大唐气象 · 齐胸衫裙',
-    count: 2,
-    merchant: '明华堂',
-    deposit: 400,
-    imgs: ['', ''],
-  },
-  {
-    id: 'YS-20260928004',
-    status: 'archived',
-    remainText: '',
-    dateRange: '9月28日 ~ 9月30日',
-    plan: '魏晋风度 · 大袖衫',
-    count: 1,
-    merchant: '寻裳雅陌',
-    deposit: 200,
-    imgs: [''],
-  },
-];
+const groupOfStatus = (status: number) =>
+  Object.keys(statusGroup).find((k) => statusGroup[k].includes(status)) ??
+  'archived';
 
 function PersonalCenter() {
   const navigate = useNavigate();
@@ -98,6 +56,10 @@ function PersonalCenter() {
   const { isLogin, user, openLogin, logout, refreshUser } = useAuth();
   const [activeMenu, setActiveMenu] = useState('contract');
   const [activeStatus, setActiveStatus] = useState('inProgress');
+  // 履约契书订单数据
+  const [orders, setOrders] = useState<MyOrderData[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [actingId, setActingId] = useState<number | null>(null); // 当前执行操作的订单
   // 更换头像弹层
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -112,9 +74,89 @@ function PersonalCenter() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const fetchOrders = () => {
+    setOrdersLoading(true);
+    getMyOrders()
+      .then((res) => setOrders(res?.data ?? []))
+      .catch(() => message.error('契书加载失败，请稍后再试'))
+      .finally(() => setOrdersLoading(false));
+  };
+
+  useEffect(() => {
+    if (isLogin) fetchOrders();
+    else setOrdersLoading(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLogin]);
+
   const handleExit = () => {
     logout();
     navigate('/home', { replace: true });
+  };
+
+  // 模拟支付：真实支付（支付宝）后续仅替换 payOrder 内部实现
+  const handlePay = (o: MyOrderData) => {
+    Modal.confirm({
+      title: '确认支付',
+      content: `契书 ${o.orderNo} 应付 ¥${o.totalAmount}（模拟支付，不产生真实扣款）`,
+      okText: '确认支付',
+      onOk: async () => {
+        const res = await payOrder(o.id);
+        if (res?.success) {
+          message.success('支付成功，等待商家发货');
+          fetchOrders();
+        } else {
+          message.error(res?.errorMsg || '支付失败');
+        }
+      },
+    });
+  };
+
+  const handleCancel = async (o: MyOrderData) => {
+    setActingId(o.id);
+    try {
+      const res = await cancelOrder(o.id);
+      if (res?.success) {
+        message.success('契书已取消');
+        fetchOrders();
+      } else {
+        message.error(res?.errorMsg || '取消失败');
+      }
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  // 归还：填归还快递单号 → 结算定损中
+  const handleReturn = (o: MyOrderData) => {
+    let trackingNo = '';
+    Modal.confirm({
+      title: '发起归还',
+      content: (
+        <div>
+          <p style={{ marginBottom: 8 }}>请先寄出衣衫，再填写归还快递单号：</p>
+          <Input
+            placeholder="如 SF1234567890"
+            onChange={(e) => {
+              trackingNo = e.target.value.trim();
+            }}
+          />
+        </div>
+      ),
+      okText: '提交归还',
+      onOk: async () => {
+        if (!trackingNo) {
+          message.warning('请填写归还快递单号');
+          return Promise.reject();
+        }
+        const res = await returnOrder(o.id, trackingNo);
+        if (res?.success) {
+          message.success('归还登记成功，等待平台验收结算');
+          fetchOrders();
+        } else {
+          message.error(res?.errorMsg || '归还登记失败');
+        }
+      },
+    });
   };
 
   // 选文件后只做本地预览，return false 阻止 antd 自动上传，确认时才手动提交
@@ -154,13 +196,16 @@ function PersonalCenter() {
     }
   };
 
-  // 各状态数量自动统计
-  const counts = contractList.reduce<Record<string, number>>((acc, c) => {
-    acc[c.status] = (acc[c.status] ?? 0) + 1;
+  // 各契书 tab 数量按分组自动统计
+  const counts = orders.reduce<Record<string, number>>((acc, o) => {
+    const g = groupOfStatus(o.status);
+    acc[g] = (acc[g] ?? 0) + 1;
     return acc;
   }, {});
 
-  const visibleList = contractList.filter((c) => c.status === activeStatus);
+  const visibleList = orders.filter(
+    (o) => groupOfStatus(o.status) === activeStatus,
+  );
   const currentMenu = menus.find((m) => m.key === activeMenu)!;
   const handleBack = () => {
     navigate('/home');
@@ -247,80 +292,94 @@ function PersonalCenter() {
               </div>
 
               {/* 契书卡片列表 */}
-              {visibleList.length > 0 ? (
+              {ordersLoading ? (
+                <div className={styles.emptyBlock}>
+                  <Spin />
+                </div>
+              ) : visibleList.length > 0 ? (
                 <div className={styles.cardList}>
-                  {visibleList.map((c) => {
-                    const meta = statusMeta[c.status];
+                  {visibleList.map((o) => {
+                    const inProgress = statusGroup.inProgress.includes(
+                      o.status,
+                    );
+                    const statusText =
+                      ORDER_STATUS[o.status]?.text ?? `状态${o.status}`;
                     return (
                       <div
-                        key={c.id}
+                        key={o.id}
                         className={`${styles.card} ${
-                          meta.red ? styles.cardRed : ''
+                          inProgress ? styles.cardRed : ''
                         }`}
                       >
                         <div className={styles.cardHead}>
                           <span className={styles.cardStatus}>
-                            {meta.red && <i className={styles.redDot} />}
-                            {meta.label}
-                            {c.remainText ? `（剩余 ${c.remainText}）` : ''}
+                            {inProgress && <i className={styles.redDot} />}
+                            {statusText}
                           </span>
                           <span className={styles.cardNo}>
-                            契书编号：{c.id}
+                            契书编号：{o.orderNo}
                           </span>
                         </div>
 
                         <div className={styles.cardBody}>
                           <div className={styles.cardInfo}>
                             <p className={styles.dateLabel}>核定履约日期</p>
-                            <p className={styles.dateValue}>{c.dateRange}</p>
-                            <p className={styles.infoLine}>方案：{c.plan}</p>
-                            <p className={styles.infoLine}>
-                              包含单品：{c.count} 件
+                            <p className={styles.dateValue}>
+                              {o.rentStartDate} ~ {o.rentEndDate}
                             </p>
                             <p className={styles.infoLine}>
-                              所属商家：{c.merchant}
+                              方案：{o.productName || '华衿衣衫'}
+                              {o.size ? `（${o.size} 码）` : ''}
                             </p>
                           </div>
 
                           <div className={styles.cardImgs}>
-                            {/* TODO: imgs 为空显示占位块，拿到数据后填 contractList 里的 imgs 字段即可 */}
-                            {c.imgs.map((img, i) =>
-                              img ? (
-                                <img
-                                  key={i}
-                                  className={styles.cardImg}
-                                  src={img}
-                                  alt={c.plan}
-                                />
-                              ) : (
-                                <div
-                                  key={i}
-                                  className={styles.imgPlaceholder}
-                                />
-                              ),
+                            {o.productCover ? (
+                              <img
+                                className={styles.cardImg}
+                                src={o.productCover}
+                                alt={o.productName ?? ''}
+                              />
+                            ) : (
+                              <div className={styles.imgPlaceholder} />
                             )}
                           </div>
 
                           <div className={styles.cardActions}>
-                            <p className={styles.depositTip}>押金冻结中</p>
-                            <p className={styles.deposit}>¥{c.deposit}</p>
-                            {/* TODO: 归还/续租接口就绪后替换 message 提示 */}
-                            <button
-                              className={styles.mainBtn}
-                              onClick={() =>
-                                message.info('已提交归还预约（示例）')
-                              }
-                            >
-                              预约快递归还
-                            </button>
-                            <button
-                              className={styles.ghostBtn}
-                              onClick={() =>
-                                message.info('已提交续租申请（示例）')
-                              }
-                            >
-                              续租延期
-                            </button>
+                            <p className={styles.depositTip}>
+                              {o.status >= 5 ? '押金已结算' : '押金冻结中'}
+                            </p>
+                            <p className={styles.deposit}>¥{o.depositAmount}</p>
+                            {/* 待支付：支付 / 取消；租赁中、待归还：归还 */}
+                            {o.status === 0 && (
+                              <>
+                                <button
+                                  className={styles.mainBtn}
+                                  onClick={() => handlePay(o)}
+                                >
+                                  立即支付
+                                </button>
+                                <Popconfirm
+                                  title="取消后押金预授权将释放，确定取消？"
+                                  onConfirm={() => handleCancel(o)}
+                                >
+                                  <button
+                                    className={styles.ghostBtn}
+                                    disabled={actingId === o.id}
+                                  >
+                                    {actingId === o.id ? '取消中…' : '取消订单'}
+                                  </button>
+                                </Popconfirm>
+                              </>
+                            )}
+                            {(o.status === 2 || o.status === 3) && (
+                              <button
+                                className={styles.mainBtn}
+                                onClick={() => handleReturn(o)}
+                              >
+                                归还衣衫
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>

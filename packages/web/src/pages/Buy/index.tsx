@@ -121,8 +121,8 @@ export default function Buy() {
         endDate: returnDate.format('YYYY-MM-DD'),
       });
       if (res?.success) {
-        message.success('下单成功，可在我的订单中支付');
-        navigate('/orders');
+        message.success('下单成功，可在履约契书中支付');
+        navigate('/personalCenter');
       } else {
         message.error(res?.errorMsg || '下单失败，该衣件档期可能已被订走');
       }
