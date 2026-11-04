@@ -1,3 +1,4 @@
+import PayCashier from '@/components/PayCashier';
 import { createOrder } from '@/services/order';
 import { getProductById } from '@/services/product';
 import { LeftOutlined, ShopOutlined } from '@ant-design/icons';
@@ -11,11 +12,21 @@ import styles from './index.less';
 // 无上限时的技术兜底（maxRentPeriod=null 表示不设上限，仅防御异常值）
 const HARD_MAX_RENT = 365;
 
+// 已约满档期区间（左闭右开：含起租日、不含归还日，归还当日可作为新订单起租日）
+interface OccupiedRange {
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+}
+
 // 后端 /api/product/{id} 返回实体（游客白名单，详情免登录可浏览）
+// 注意：skuId 等主键为雪花 ID 字符串，超出 JS 安全整数范围，禁止数值化
 interface ProductSku {
-  skuId: number;
+  skuId: string;
   size: string; // S/M/L/XL...
   conditionStatus: number; // 物理成色：1 全新 / 2 良好 / 3 微瑕（4 报废不可租，后端已过滤）
+  // 方案A契约：该 SKU 未来已约满的档期区间列表（仅未来区间，由已支付订单产生；
+  // 待支付订单是否计入由后端支付超时策略决定），后端未提供时视为无占用
+  occupied?: OccupiedRange[];
 }
 
 interface ProductData {
@@ -56,9 +67,16 @@ export default function Buy() {
   // 档期 = 起租日期（明天起）+ 租赁天数计数器（上下限随商品 min/maxRentPeriod）
   const [startDate, setStartDate] = useState<Dayjs>(dayjs().add(1, 'day'));
   const [days, setDays] = useState(1);
-  // 选中的具体衣件（SKU）；默认自动选中成色最好的一件
-  const [skuId, setSkuId] = useState<number | null>(null);
+  // 选中的具体衣件（SKU，雪花 ID 字符串）；默认自动选中成色最好的一件
+  const [skuId, setSkuId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false); // 下单请求防重复点击
+  // 下单成功后待支付的订单信息（非 null 时打开模拟收银台）
+  const [payOrderInfo, setPayOrderInfo] = useState<{
+    id: string;
+    orderNo?: string;
+    totalAmount?: number;
+    depositAmount?: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -107,6 +125,24 @@ export default function Buy() {
   const off = !!product && product.status !== 1;
   const skuList = (product?.skus ?? []).filter((s) => s.conditionStatus !== 4);
 
+  // 选中 SKU 的已约满档期（切换尺码时随之变化；后端未提供 occupied 时为空数组）
+  const occupied = skuList.find((s) => s.skuId === skuId)?.occupied ?? [];
+
+  // 某天是否落在任一已约满区间内（左闭右开）
+  const isOccupied = (d: Dayjs) =>
+    occupied.some(
+      (r) =>
+        !d.isBefore(dayjs(r.startDate), 'day') &&
+        d.isBefore(dayjs(r.endDate), 'day'),
+    );
+
+  // 当前所选租期 [startDate, returnDate) 是否与已约满档期重叠（前端前置提示，后端下单仍会兜底校验）
+  const hasConflict = occupied.some(
+    (r) =>
+      startDate.isBefore(dayjs(r.endDate), 'day') &&
+      returnDate.isAfter(dayjs(r.startDate), 'day'),
+  );
+
   // 下单：金额由后端计算，前端只传 SKU + 档期（productId 由 skuId 反查）
   const handleSubmit = async () => {
     if (!skuId) {
@@ -120,9 +156,20 @@ export default function Buy() {
         startDate: startDate.format('YYYY-MM-DD'),
         endDate: returnDate.format('YYYY-MM-DD'),
       });
-      if (res?.success) {
-        message.success('下单成功，可在履约契书中支付');
-        navigate('/personalCenter');
+      if (res?.success && res.data) {
+        if (res.data.id == null) {
+          // 响应缺订单 id（后端返回结构与契约不符）：提示后去个人中心继续支付
+          console.warn('[createOrder] 响应缺少订单 id：', res.data);
+          message.warning('下单成功，请前往履约契书完成支付');
+          navigate('/personalCenter');
+          return;
+        }
+        setPayOrderInfo({
+          id: res.data.id,
+          orderNo: res.data.orderNo,
+          totalAmount: res.data.totalAmount ?? orderTotal,
+          depositAmount: res.data.depositAmount ?? product?.deposit,
+        });
       } else {
         message.error(res?.errorMsg || '下单失败，该衣件档期可能已被订走');
       }
@@ -131,6 +178,11 @@ export default function Buy() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  // 收银台关闭：无论支付成功、稍后支付还是放弃订单，都前往个人中心履约契书
+  const closeCashier = () => {
+    setPayOrderInfo(null);
   };
 
   const onSubmitClick = () => {
@@ -264,7 +316,9 @@ export default function Buy() {
                     <DatePicker
                       value={startDate}
                       allowClear={false}
-                      disabledDate={(d) => d.isBefore(dayjs(), 'day')}
+                      disabledDate={(d) =>
+                        d.isBefore(dayjs(), 'day') || isOccupied(d)
+                      }
                       onChange={(v) => v && setStartDate(v)}
                     />
                   </div>
@@ -296,6 +350,16 @@ export default function Buy() {
                     归还 {returnDate.format('M月D日')}
                   </span>
                 </div>
+                {occupied.length > 0 && (
+                  <p className={styles.occupiedTip}>
+                    日历中灰色日期为该衣件已约满档期
+                  </p>
+                )}
+                {hasConflict && (
+                  <p className={styles.conflictTip}>
+                    所选档期与已约满日期重叠，请调整起租日或租赁时长
+                  </p>
+                )}
               </div>
 
               <div className={styles.bill}>
@@ -324,7 +388,7 @@ export default function Buy() {
 
               <Button
                 className={styles.submitBtn}
-                disabled={off}
+                disabled={off || hasConflict}
                 loading={submitting}
                 onClick={onSubmitClick}
               >
@@ -371,6 +435,14 @@ export default function Buy() {
           <span className={styles.line} />
         </div>
       </div>
+
+      {/* 下单成功后打开模拟收银台：扫码（演示）→ 支付成功/放弃/稍后支付 */}
+      <PayCashier
+        open={!!payOrderInfo}
+        order={payOrderInfo}
+        onPaid={closeCashier}
+        onClose={closeCashier}
+      />
     </div>
   );
 }

@@ -1,0 +1,180 @@
+// ========== 模拟收银台（Modal 渲染在 body 下，样式置于顶层） ==========
+.cashier {
+  font-family: 'Noto Serif SC';
+
+  .summary {
+    text-align: center;
+  }
+
+  .goods {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: rgb(42, 40, 37);
+  }
+
+  .orderNo {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #9a978f;
+  }
+
+  .amount {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 900;
+    color: rgb(142, 53, 46);
+
+    span {
+      margin-right: 2px;
+      font-size: 16px;
+    }
+  }
+
+  .amountTip {
+    margin: 6px 0 0;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #a5a29a;
+  }
+
+  // 二维码区
+  .qrBox {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    margin: 20px auto 0;
+    padding: 10px;
+    border: 1px solid rgba(42, 40, 37, 0.25);
+    background-color: #fff;
+
+    .qr {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .qrPlaceholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      background-color: #e9e7e1;
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: #9a978f;
+    }
+
+    .qrMask {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(42, 40, 37, 0.72);
+      font-size: 14px;
+      letter-spacing: 3px;
+      color: rgb(248, 247, 242);
+    }
+  }
+
+  .scanTip {
+    margin: 10px 0 0;
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #8a877f;
+  }
+
+  // 倒计时
+  .countdown {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 14px 0 0;
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: rgb(42, 40, 37);
+  }
+
+  .countdownExpired {
+    color: rgb(142, 53, 46);
+  }
+
+  // 操作按钮
+  .actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+
+    button {
+      flex: 1;
+      height: 44px;
+      font-family: 'Noto Serif SC';
+      letter-spacing: 2px;
+    }
+  }
+
+  .payBtn {
+    border-color: rgb(142, 53, 46) !important;
+    background-color: rgb(142, 53, 46) !important;
+    color: #fff !important;
+
+    &:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    &:disabled {
+      border-color: #b3b0a8 !important;
+      background-color: #b3b0a8 !important;
+    }
+  }
+
+  .giveUpBtn {
+    border-color: rgba(42, 40, 37, 0.35) !important;
+    background: transparent !important;
+    color: rgb(42, 40, 37) !important;
+
+    &:hover {
+      border-color: rgb(42, 40, 37) !important;
+    }
+  }
+
+  .laterTip {
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #a5a29a;
+  }
+
+  // 支付成功态
+  .successBox {
+    padding: 32px 0 24px;
+    text-align: center;
+
+    .successIcon {
+      font-size: 56px;
+      color: #52a35a;
+    }
+
+    .successText {
+      margin: 14px 0 6px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: rgb(42, 40, 37);
+    }
+
+    .successSub {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: #9a978f;
+    }
+  }
+}

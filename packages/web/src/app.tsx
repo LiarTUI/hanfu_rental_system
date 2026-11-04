@@ -1,4 +1,8 @@
 // 运行时配置（游客模式）
+import { ConfigProvider } from 'antd';
+import zhCN from 'antd/locale/zh_CN';
+import dayjs from 'dayjs';
+import 'dayjs/locale/zh-cn';
 import type { ReactNode } from 'react';
 import {
   AuthProvider,
@@ -6,6 +10,9 @@ import {
   tokenRequestInterceptor,
 } from 'shared';
 import { getProfile } from './services/user';
+
+// antd 全局中文语言包（Popconfirm 按钮、DatePicker 面板等）；dayjs 需同步切中文月份
+dayjs.locale('zh-cn');
 
 // 全局初始化数据配置，用于 Layout 用户信息和权限初始化
 // 更多信息见文档：https://umijs.org/docs/api/runtime-config#getinitialstate
@@ -33,5 +40,9 @@ export const request = {
 
 // 把 AuthProvider 包到 React 树根部：任意页面 useAuth() 拿登录态与登录弹窗入口
 export function rootContainer(container: ReactNode) {
-  return <AuthProvider fetchUser={getProfile}>{container}</AuthProvider>;
+  return (
+    <ConfigProvider locale={zhCN}>
+      <AuthProvider fetchUser={getProfile}>{container}</AuthProvider>
+    </ConfigProvider>
+  );
 }

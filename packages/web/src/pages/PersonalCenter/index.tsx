@@ -1,7 +1,8 @@
+import PayCashier from '@/components/PayCashier';
 import {
   cancelOrder,
+  confirmReceive,
   getMyOrders,
-  payOrder,
   returnOrder,
   type MyOrderData,
 } from '@/services/order';
@@ -32,34 +33,39 @@ const menus = [
 
 // ========== 契书状态 tab ==========
 const statusTabs = [
-  { key: 'inProgress', label: '进行中' },
   { key: 'pending', label: '待履约' },
-  { key: 'checking', label: '待查验' },
-  { key: 'archived', label: '已归档' },
+  { key: 'inProgress', label: '进行中' },
+  { key: 'returning', label: '返还中' },
+  { key: 'checking', label: '查验中' },
+  { key: 'done', label: '已完成' },
 ];
 
-// 后端订单状态（0待支付/1待发货/2租赁中/3待归还/4结算定损中/5已完成/6已退款关闭）→ 契书 tab
+// 后端订单状态（0待支付/1待发货/2运输中/3已送达/4返还中/5查验中/6已完成/7已关闭）→ 契书 tab
+// 徽标细粒度文案用 shared 的 ORDER_STATUS，此处只做分组
 const statusGroup: Record<string, number[]> = {
-  inProgress: [2, 3],
   pending: [0, 1],
-  checking: [4],
-  archived: [5, 6],
+  inProgress: [2, 3],
+  returning: [4],
+  checking: [5],
+  done: [6, 7],
 };
 
 const groupOfStatus = (status: number) =>
   Object.keys(statusGroup).find((k) => statusGroup[k].includes(status)) ??
-  'archived';
+  'done';
 
 function PersonalCenter() {
   const navigate = useNavigate();
   // 登录态来自全局 AuthProvider；页面只管渲染与头像上传
   const { isLogin, user, openLogin, logout, refreshUser } = useAuth();
   const [activeMenu, setActiveMenu] = useState('contract');
-  const [activeStatus, setActiveStatus] = useState('inProgress');
+  const [activeStatus, setActiveStatus] = useState('pending');
   // 履约契书订单数据
   const [orders, setOrders] = useState<MyOrderData[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
-  const [actingId, setActingId] = useState<number | null>(null); // 当前执行操作的订单
+  const [actingId, setActingId] = useState<string | null>(null); // 当前执行操作的订单
+  // 收银台当前支付的订单（非 null 时打开）
+  const [payTarget, setPayTarget] = useState<MyOrderData | null>(null);
   // 更换头像弹层
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -93,22 +99,15 @@ function PersonalCenter() {
     navigate('/home', { replace: true });
   };
 
-  // 模拟支付：真实支付（支付宝）后续仅替换 payOrder 内部实现
+  // 待支付订单点「立即支付」：打开模拟收银台（支付/取消出口由 PayCashier 内部处理）
   const handlePay = (o: MyOrderData) => {
-    Modal.confirm({
-      title: '确认支付',
-      content: `契书 ${o.orderNo} 应付 ¥${o.totalAmount}（模拟支付，不产生真实扣款）`,
-      okText: '确认支付',
-      onOk: async () => {
-        const res = await payOrder(o.id);
-        if (res?.success) {
-          message.success('支付成功，等待商家发货');
-          fetchOrders();
-        } else {
-          message.error(res?.errorMsg || '支付失败');
-        }
-      },
-    });
+    setPayTarget(o);
+  };
+
+  // 收银台关闭：支付成功或放弃订单后刷新契书列表
+  const closeCashier = (refresh: boolean) => {
+    setPayTarget(null);
+    if (refresh) fetchOrders();
   };
 
   const handleCancel = async (o: MyOrderData) => {
@@ -126,7 +125,25 @@ function PersonalCenter() {
     }
   };
 
-  // 归还：填归还快递单号 → 结算定损中
+  // 确认收货：运输中 → 已送达（租期使用正式开始）
+  const handleConfirm = async (o: MyOrderData) => {
+    setActingId(o.id);
+    try {
+      const res = await confirmReceive(o.id);
+      if (res?.success) {
+        message.success('已确认收货，祝使用愉快');
+        fetchOrders();
+      } else {
+        message.error(res?.errorMsg || '确认失败');
+      }
+    } catch {
+      message.error('确认服务暂不可用，请稍后再试');
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  // 归还：填归还快递单号 → 返还中
   const handleReturn = (o: MyOrderData) => {
     let trackingNo = '';
     Modal.confirm({
@@ -347,10 +364,14 @@ function PersonalCenter() {
 
                           <div className={styles.cardActions}>
                             <p className={styles.depositTip}>
-                              {o.status >= 5 ? '押金已结算' : '押金冻结中'}
+                              {o.status === 6
+                                ? '押金已结算'
+                                : o.status === 7
+                                ? '押金已释放'
+                                : '押金冻结中'}
                             </p>
                             <p className={styles.deposit}>¥{o.depositAmount}</p>
-                            {/* 待支付：支付 / 取消；租赁中、待归还：归还 */}
+                            {/* 待支付：支付/取消；运输中：确认收货；已送达：归还 */}
                             {o.status === 0 && (
                               <>
                                 <button
@@ -372,7 +393,20 @@ function PersonalCenter() {
                                 </Popconfirm>
                               </>
                             )}
-                            {(o.status === 2 || o.status === 3) && (
+                            {o.status === 2 && (
+                              <Popconfirm
+                                title="确认已收到衣衫？"
+                                onConfirm={() => handleConfirm(o)}
+                              >
+                                <button
+                                  className={styles.mainBtn}
+                                  disabled={actingId === o.id}
+                                >
+                                  {actingId === o.id ? '确认中…' : '确认收货'}
+                                </button>
+                              </Popconfirm>
+                            )}
+                            {o.status === 3 && (
                               <button
                                 className={styles.mainBtn}
                                 onClick={() => handleReturn(o)}
@@ -398,6 +432,14 @@ function PersonalCenter() {
           )}
         </Content>
       </Layout>
+
+      {/* 模拟收银台：待支付订单的支付入口 */}
+      <PayCashier
+        open={!!payTarget}
+        order={payTarget}
+        onPaid={() => closeCashier(true)}
+        onClose={(cancelled) => closeCashier(cancelled)}
+      />
 
       {/* 更换头像弹层 */}
       <Modal
