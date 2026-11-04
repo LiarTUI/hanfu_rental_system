@@ -352,6 +352,172 @@
       letter-spacing: 2px;
       color: #9a978f;
     }
+
+    .lead {
+      margin: 0 0 24px;
+      max-width: 640px;
+      font-size: 13px;
+      line-height: 1.8;
+      letter-spacing: 1px;
+      color: #9a978f;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .summaryCell {
+      padding: 20px 22px;
+      background-color: #fff;
+      border: 1px solid rgba(42, 40, 37, 0.14);
+    }
+
+    .summaryLabel,
+    .summaryMeta,
+    .fieldUnit,
+    .footNote,
+    .depositDate {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: #9a978f;
+    }
+
+    .summaryValue,
+    .depositAmount {
+      margin: 8px 0 4px;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: rgb(42, 40, 37);
+    }
+
+    .depositRow {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 18px 20px;
+    }
+
+    .depositCover {
+      width: 64px;
+      height: 80px;
+      flex-shrink: 0;
+      object-fit: cover;
+      background-color: #eceae4;
+      border: 1px solid rgba(42, 40, 37, 0.08);
+    }
+
+    .depositInfo {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .depositName {
+      margin: 0 0 8px;
+      font-size: 15px;
+      letter-spacing: 1px;
+      color: rgb(42, 40, 37);
+    }
+
+    .depositAmount {
+      flex-shrink: 0;
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .footNote {
+      margin-top: 20px;
+    }
+
+    .fieldGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 280px));
+      gap: 20px 32px;
+      margin-bottom: 28px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .fieldLabel {
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: rgb(42, 40, 37);
+    }
+
+    .fieldUnit {
+      margin-left: 8px;
+    }
+
+    .num {
+      width: 100%;
+      border-radius: 0;
+      border-color: rgba(42, 40, 37, 0.2);
+      background: transparent;
+
+      :global(.ant-input-number-input) {
+        height: 40px;
+        font-family: 'Noto Serif SC', serif;
+        font-size: 15px;
+      }
+    }
+
+    .shapes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .shape {
+      padding: 8px 18px;
+      border: 1px solid rgba(42, 40, 37, 0.22);
+      background: transparent;
+      font-family: inherit;
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: rgb(107, 104, 99);
+      cursor: pointer;
+
+      &:hover {
+        border-color: rgb(42, 40, 37);
+        color: rgb(42, 40, 37);
+      }
+    }
+
+    .shapeOn {
+      border-color: rgb(142, 53, 46);
+      background: rgba(142, 53, 46, 0.06);
+      color: rgb(142, 53, 46);
+    }
+
+    .saveBtn {
+      margin-top: 32px;
+      min-width: 160px;
+      padding: 12px 28px;
+      border: none;
+      background-color: rgb(42, 40, 37);
+      font-family: inherit;
+      font-size: 14px;
+      letter-spacing: 3px;
+      color: #fff;
+      cursor: pointer;
+
+      &:hover {
+        opacity: 0.85;
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
   }
 }
 

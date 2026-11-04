@@ -21,14 +21,17 @@ import {
 import { useEffect, useState } from 'react';
 import { IconFont, ORDER_STATUS, useAuth } from 'shared';
 import { uploadAvatar } from '../../services/user';
+import DepositPanel from './DepositPanel';
+import MeasurePanel, { hasMeasure } from './MeasurePanel';
+import { formatYuan, sumDepositCents } from './deposit';
 import styles from './index.less';
 const { Header, Sider, Content } = Layout;
 // ========== 左侧菜单 ==========
 const menus = [
-  { key: 'contract', label: '履约契书', note: '订单' },
-  { key: 'deposit', label: '押金库', note: '¥500 冻结中' },
-  { key: 'profile', label: '量体档案', note: '尺寸' },
-  { key: 'favorites', label: '我的雅集', note: '收藏' },
+  { key: 'contract', label: '履约契书' },
+  { key: 'deposit', label: '押金库' },
+  { key: 'profile', label: '量体档案' },
+  { key: 'favorites', label: '我的雅集' },
 ];
 
 // ========== 契书状态 tab ==========
@@ -223,6 +226,17 @@ function PersonalCenter() {
   const visibleList = orders.filter(
     (o) => groupOfStatus(o.status) === activeStatus,
   );
+  const frozenCents = sumDepositCents(orders, 'frozen');
+  const menuNotes: Record<string, string> = {
+    contract: '订单',
+    deposit: ordersLoading
+      ? '统计中'
+      : frozenCents > 0
+      ? `¥${formatYuan(frozenCents)} 冻结中`
+      : '暂无冻结',
+    profile: hasMeasure(user) ? '已建档' : '待填写',
+    favorites: '收藏',
+  };
   const currentMenu = menus.find((m) => m.key === activeMenu)!;
   const handleBack = () => {
     navigate('/home');
@@ -276,7 +290,8 @@ function PersonalCenter() {
                 onClick={() => setActiveMenu(m.key)}
               >
                 <span className={styles.menuLabel}>
-                  {m.label} <span className={styles.menuNote}>({m.note})</span>
+                  {m.label}{' '}
+                  <span className={styles.menuNote}>({menuNotes[m.key]})</span>
                 </span>
               </p>
             ))}
@@ -424,8 +439,11 @@ function PersonalCenter() {
                 <div className={styles.emptyBlock}>该状态下暂无契书。</div>
               )}
             </>
+          ) : activeMenu === 'deposit' ? (
+            <DepositPanel orders={orders} loading={ordersLoading} />
+          ) : activeMenu === 'profile' ? (
+            <MeasurePanel />
           ) : (
-            // 其余板块占位
             <div className={styles.emptyBlock}>
               「{currentMenu.label}」板块整理中，敬请期待。
             </div>
