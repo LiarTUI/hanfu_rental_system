@@ -1,4 +1,5 @@
 import PayCashier from '@/components/PayCashier';
+import { addCartItem } from '@/services/cart';
 import { createOrder } from '@/services/order';
 import { getProductById } from '@/services/product';
 import { LeftOutlined, ShopOutlined } from '@ant-design/icons';
@@ -70,6 +71,7 @@ export default function Buy() {
   // 选中的具体衣件（SKU，雪花 ID 字符串）；默认自动选中成色最好的一件
   const [skuId, setSkuId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false); // 下单请求防重复点击
+  const [addingCart, setAddingCart] = useState(false);
   // 下单成功后待支付的订单信息（非 null 时打开模拟收银台）
   const [payOrderInfo, setPayOrderInfo] = useState<{
     id: string;
@@ -191,6 +193,54 @@ export default function Buy() {
       return;
     }
     handleSubmit();
+  };
+
+  const handleAddCart = async () => {
+    if (!skuId) {
+      message.warning('请先挑选尺码');
+      return;
+    }
+    if (hasConflict) {
+      message.warning('所选档期与已约满日期重叠');
+      return;
+    }
+    setAddingCart(true);
+    try {
+      const res = await addCartItem({
+        skuId,
+        rentStartDate: startDate.format('YYYY-MM-DD'),
+        rentEndDate: returnDate.format('YYYY-MM-DD'),
+      });
+      if (res?.success) {
+        message.success({
+          content: (
+            <span>
+              已收入衣笥
+              <a
+                style={{ marginLeft: 12, color: 'rgb(142, 53, 46)' }}
+                onClick={() => navigate('/cart')}
+              >
+                去查看
+              </a>
+            </span>
+          ),
+        });
+      } else {
+        message.error(res?.errorMsg || '加入衣笥失败');
+      }
+    } catch {
+      message.error('衣笥服务暂不可用，请稍后再试');
+    } finally {
+      setAddingCart(false);
+    }
+  };
+
+  const onAddCartClick = () => {
+    if (!isLogin) {
+      openLogin({ after: handleAddCart });
+      return;
+    }
+    handleAddCart();
   };
 
   return (
@@ -386,14 +436,24 @@ export default function Buy() {
                 </div>
               </div>
 
-              <Button
-                className={styles.submitBtn}
-                disabled={off || hasConflict}
-                loading={submitting}
-                onClick={onSubmitClick}
-              >
-                {isLogin ? '提交租赁订单' : '登录后提交订单'}
-              </Button>
+              <div className={styles.actionRow}>
+                <Button
+                  className={styles.cartBtn}
+                  disabled={off || hasConflict || !skuId}
+                  loading={addingCart}
+                  onClick={onAddCartClick}
+                >
+                  收入衣笥
+                </Button>
+                <Button
+                  className={styles.submitBtn}
+                  disabled={off || hasConflict || !skuId}
+                  loading={submitting}
+                  onClick={onSubmitClick}
+                >
+                  {isLogin ? '提交租赁订单' : '登录后提交订单'}
+                </Button>
+              </div>
 
               <ul className={styles.notes}>
                 <li>租金按自然日计，起租当日计入，归还当日不计。</li>

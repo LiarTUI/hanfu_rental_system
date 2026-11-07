@@ -33,6 +33,10 @@ function Index() {
     key?: string,
   ) => {
     e?.stopPropagation();
+    if (key === 'cart' && !isLogin) {
+      openLogin({ after: () => navigate('/cart') });
+      return;
+    }
     navigate(`/${key}`, { replace: true });
   };
   // 头像/个人中心入口：游客先弹登录 Modal，登录成功后继续跳个人中心

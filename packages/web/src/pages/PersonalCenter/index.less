@@ -353,6 +353,25 @@
       color: #9a978f;
     }
 
+    .archive {
+      max-width: 820px;
+      padding-bottom: 48px;
+    }
+
+    .sectionTitle {
+      margin: 40px 0 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(42, 40, 37, 0.12);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 6px;
+      color: rgb(42, 40, 37);
+
+      &:first-of-type {
+        margin-top: 8px;
+      }
+    }
+
     .lead {
       margin: 0 0 24px;
       max-width: 640px;
@@ -434,9 +453,9 @@
 
     .fieldGrid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 280px));
-      gap: 20px 32px;
-      margin-bottom: 28px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px 48px;
+      margin-bottom: 8px;
     }
 
     .field {
@@ -468,37 +487,81 @@
       }
     }
 
-    .shapes {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
+    .archiveSheet {
+      margin-top: 8px;
     }
 
-    .shape {
-      padding: 8px 18px;
-      border: 1px solid rgba(42, 40, 37, 0.22);
+    .archiveRow {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 24px;
+      align-items: start;
+      padding: 22px 0;
+      border-bottom: 1px solid rgba(42, 40, 37, 0.08);
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .archiveKey {
+      padding-top: 6px;
+      font-size: 12px;
+      letter-spacing: 3px;
+      color: #9a978f;
+      white-space: nowrap;
+    }
+
+    .archiveVal {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 28px;
+      row-gap: 14px;
+    }
+
+    .groupHint {
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: #9a978f;
+    }
+
+    .choice {
+      padding: 4px 0 8px;
+      border: none;
+      border-bottom: 2px solid transparent;
       background: transparent;
       font-family: inherit;
-      font-size: 13px;
+      font-size: 15px;
       letter-spacing: 2px;
-      color: rgb(107, 104, 99);
+      color: #9a978f;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: color 0.2s, border-color 0.2s;
 
       &:hover {
-        border-color: rgb(42, 40, 37);
         color: rgb(42, 40, 37);
       }
     }
 
-    .shapeOn {
-      border-color: rgb(142, 53, 46);
-      background: rgba(142, 53, 46, 0.06);
-      color: rgb(142, 53, 46);
+    .choiceOn {
+      color: rgb(42, 40, 37);
+      font-weight: 700;
+      border-bottom-color: rgb(142, 53, 46);
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border: 1px solid rgba(42, 40, 37, 0.18);
+      flex-shrink: 0;
     }
 
     .saveBtn {
-      margin-top: 32px;
+      margin-top: 48px;
       min-width: 160px;
       padding: 12px 28px;
       border: none;

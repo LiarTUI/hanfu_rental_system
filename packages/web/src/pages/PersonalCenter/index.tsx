@@ -22,9 +22,10 @@ import { useEffect, useState } from 'react';
 import { IconFont, ORDER_STATUS, useAuth } from 'shared';
 import { uploadAvatar } from '../../services/user';
 import DepositPanel from './DepositPanel';
-import MeasurePanel, { hasMeasure } from './MeasurePanel';
+import MeasurePanel from './MeasurePanel';
 import { formatYuan, sumDepositCents } from './deposit';
 import styles from './index.less';
+import { getProfileMenuNote } from './measure';
 const { Header, Sider, Content } = Layout;
 // ========== 左侧菜单 ==========
 const menus = [
@@ -73,6 +74,7 @@ function PersonalCenter() {
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
+  const [profileMenuRev, setProfileMenuRev] = useState(0);
 
   // 游客直接敲 URL 进来：弹登录 Modal（登录成功后本页数据随登录态刷新）
   useEffect(() => {
@@ -96,6 +98,13 @@ function PersonalCenter() {
     else setOrdersLoading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLogin]);
+
+  useEffect(() => {
+    const onProfileSaved = () => setProfileMenuRev((n) => n + 1);
+    window.addEventListener('huajin:profile-saved', onProfileSaved);
+    return () =>
+      window.removeEventListener('huajin:profile-saved', onProfileSaved);
+  }, []);
 
   const handleExit = () => {
     logout();
@@ -227,6 +236,7 @@ function PersonalCenter() {
     (o) => groupOfStatus(o.status) === activeStatus,
   );
   const frozenCents = sumDepositCents(orders, 'frozen');
+  void profileMenuRev;
   const menuNotes: Record<string, string> = {
     contract: '订单',
     deposit: ordersLoading
@@ -234,7 +244,7 @@ function PersonalCenter() {
       : frozenCents > 0
       ? `¥${formatYuan(frozenCents)} 冻结中`
       : '暂无冻结',
-    profile: hasMeasure(user) ? '已建档' : '待填写',
+    profile: getProfileMenuNote(user),
     favorites: '收藏',
   };
   const currentMenu = menus.find((m) => m.key === activeMenu)!;

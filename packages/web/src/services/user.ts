@@ -17,6 +17,19 @@ export interface ProfileData {
   createTime?: string | null;
   /** 后端补上后用于「更新于」；当前 ProfileVO 还没有这个字段 */
   updateTime?: string | null;
+  /** 衣冠取向：后端 user_preference 上线后由 GET 返回；此前前端走 localStorage */
+  preferences?: UserPreferences | null;
+}
+
+/** 衣冠取向（与市集 dynasty/color、场景标签、SKU 成色对齐） */
+export interface UserPreferences {
+  usualSize: string | null;
+  preferredDynasties: string[];
+  preferredColors: string[];
+  /** 场景标签 id，来自 GET /api/tag/scenes */
+  preferredSceneIds: number[];
+  /** 可接受最低成色 1/2/3 */
+  minConditionStatus: 1 | 2 | 3 | null;
 }
 
 export interface ProfileResult {
@@ -35,6 +48,11 @@ export interface MeasurePayload {
   bodyShape: string | null;
 }
 
+/** PUT /api/user/profile 请求体：身仪 + 可选衣冠取向（偏好字段后端未接时可忽略） */
+export interface ProfileSavePayload extends MeasurePayload {
+  preferences?: UserPreferences;
+}
+
 //根据用户token获取用户信息
 export async function getProfile() {
   return request<ProfileResult>('/api/user/profile');
@@ -44,7 +62,7 @@ export async function getProfile() {
  * 保存量体档案。后端接口尚未提供，契约见个人中心对接说明：
  * PUT /api/user/profile，body 为 MeasurePayload，成功返回更新后的 ProfileData。
  */
-export async function updateProfile(data: MeasurePayload) {
+export async function updateProfile(data: ProfileSavePayload) {
   return request<ProfileResult>('/api/user/profile', {
     method: 'PUT',
     data,

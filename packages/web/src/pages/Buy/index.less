@@ -477,16 +477,41 @@
       }
     }
 
-    // 提交按钮：墨色底，悬浮转朱红（系统强调色）
-    .submitBtn {
-      width: 100%;
-      height: 52px;
+    .actionRow {
+      display: flex;
+      gap: 12px;
       margin-top: 28px;
-      border-color: rgb(42, 40, 37) !important;
-      background-color: rgb(42, 40, 37) !important;
+    }
+
+    .cartBtn,
+    .submitBtn {
+      height: 52px;
       font-family: 'Noto Serif SC';
       font-size: 15px;
-      letter-spacing: 6px;
+      letter-spacing: 4px;
+    }
+
+    .cartBtn {
+      flex: 0 0 38%;
+      border-color: rgb(42, 40, 37) !important;
+      background-color: transparent !important;
+      color: rgb(42, 40, 37) !important;
+
+      &:hover {
+        border-color: rgb(142, 53, 46) !important;
+        color: rgb(142, 53, 46) !important;
+      }
+
+      &:disabled {
+        border-color: #b3b0a8 !important;
+        color: #b3b0a8 !important;
+      }
+    }
+
+    .submitBtn {
+      flex: 1;
+      border-color: rgb(42, 40, 37) !important;
+      background-color: rgb(42, 40, 37) !important;
       color: #fff !important;
       box-shadow: 2px 2px 0 rgba(42, 40, 37, 0.15);
       transition: background-color 0.2s, border-color 0.2s;

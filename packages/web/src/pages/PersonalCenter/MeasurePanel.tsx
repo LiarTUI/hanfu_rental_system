@@ -1,13 +1,32 @@
 import {
+  ACCEPTABLE_CONDITIONS,
+  COLOR_SWATCH,
+  PREFERRED_COLORS,
+  PREFERRED_DYNASTIES,
+  USUAL_SIZES,
+} from '@/constants/profileArchive';
+import { getScenes, type SceneItem } from '@/services/tag';
+import {
   getProfile,
   updateProfile,
   type MeasurePayload,
   type ProfileData,
+  type UserPreferences,
 } from '@/services/user';
 import { InputNumber, Spin, message } from 'antd';
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { useAuth } from 'shared';
 import styles from './index.less';
+import { hasMeasure } from './measure';
+import {
+  emptyPreferences,
+  hasPreferences,
+  loadPreferences,
+  savePreferencesLocal,
+  toggleInList,
+  toggleSceneId,
+} from './preferences';
 
 const BODY_SHAPES = ['标准型', '梨型', '苹果型', '沙漏型', '纸片人'];
 
@@ -45,47 +64,78 @@ function toDraft(profile?: ProfileData | null): MeasurePayload {
   return draft;
 }
 
-export function hasMeasure(
-  profile?: {
-    height?: number | null;
-    weight?: number | null;
-    bust?: number | null;
-    waist?: number | null;
-    hip?: number | null;
-    bodyShape?: string | null;
-  } | null,
-) {
-  if (!profile) return false;
+function mergePreferences(
+  fromApi: UserPreferences | null | undefined,
+  userId: string | number | undefined,
+): UserPreferences {
+  const local = userId != null ? loadPreferences(userId) : emptyPreferences();
+  if (fromApi && hasPreferences(fromApi)) return fromApi;
+  return local;
+}
+
+function ArchiveRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
-    profile.height != null ||
-    profile.weight != null ||
-    profile.bust != null ||
-    profile.waist != null ||
-    profile.hip != null ||
-    !!profile.bodyShape
+    <div className={styles.archiveRow}>
+      <span className={styles.archiveKey}>{label}</span>
+      <div className={styles.archiveVal}>{children}</div>
+    </div>
   );
 }
 
+function Choice({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${styles.choice} ${active ? styles.choiceOn : ''}`}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+export { hasMeasure } from './measure';
+
 export default function MeasurePanel() {
-  const { refreshUser } = useAuth();
+  const { refreshUser, user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<MeasurePayload>(emptyDraft);
+  const [prefs, setPrefs] = useState<UserPreferences>(emptyPreferences);
+  const [scenes, setScenes] = useState<SceneItem[]>([]);
   const [updateTime, setUpdateTime] = useState<string | null>(null);
-  const [recorded, setRecorded] = useState(false);
+  const [userId, setUserId] = useState<string | number | null>(null);
 
   useEffect(() => {
     let alive = true;
-    getProfile()
-      .then((res) => {
+    Promise.all([getProfile(), getScenes()])
+      .then(([profileRes, sceneRes]) => {
         if (!alive) return;
-        if (res?.success === false) {
-          message.error(res.errorMsg || '量体档案加载失败');
-          return;
+        if (profileRes?.success === false) {
+          message.error(profileRes.errorMsg || '量体档案加载失败');
+        } else {
+          const data = profileRes?.data;
+          setDraft(toDraft(data));
+          setUpdateTime(data?.updateTime ?? null);
+          const uid = data?.userId ?? user?.userId;
+          setUserId(uid ?? null);
+          setPrefs(mergePreferences(data?.preferences, uid));
         }
-        setDraft(toDraft(res?.data));
-        setUpdateTime(res?.data?.updateTime ?? null);
-        setRecorded(hasMeasure(res?.data));
+        setScenes(sceneRes?.data ?? []);
       })
       .catch(() => {
         if (alive) message.error('量体档案加载失败，请稍后再试');
@@ -96,12 +146,15 @@ export default function MeasurePanel() {
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const shapes =
     draft.bodyShape && !BODY_SHAPES.includes(draft.bodyShape)
       ? [...BODY_SHAPES, draft.bodyShape]
       : BODY_SHAPES;
+
+  const recorded = hasMeasure(draft) || hasPreferences(prefs);
 
   const setNumber = (
     key: keyof Omit<MeasurePayload, 'bodyShape'>,
@@ -136,29 +189,49 @@ export default function MeasurePanel() {
     return true;
   };
 
+  const persistPreferences = () => {
+    const uid = userId ?? user?.userId;
+    if (uid == null || uid === '') {
+      message.warning('无法识别账号，衣冠取向仅本次有效');
+      return false;
+    }
+    savePreferencesLocal(uid, prefs);
+    return true;
+  };
+
   const handleSave = async () => {
     if (!validate()) return;
     setSaving(true);
+    let measureSaved = false;
     try {
-      const res = await updateProfile(draft);
+      const res = await updateProfile({ ...draft, preferences: prefs });
       if (res?.success) {
-        message.success('量体档案已保存');
+        measureSaved = true;
         if (res.data) {
           setDraft(toDraft(res.data));
           setUpdateTime(res.data.updateTime ?? null);
-          setRecorded(hasMeasure(res.data));
-        } else {
-          setRecorded(hasMeasure(draft));
+          const uid = res.data.userId ?? userId;
+          if (uid != null) setUserId(uid);
+          if (res.data.preferences) setPrefs(res.data.preferences);
         }
         refreshUser();
-      } else {
-        message.error(res?.errorMsg || '保存失败');
       }
     } catch {
-      message.error('档案保存接口尚未就绪，请待后端开通后再试');
-    } finally {
-      setSaving(false);
+      // 身仪 PUT 未上线时仍保存衣冠取向
     }
+
+    const prefOk = persistPreferences();
+
+    if (measureSaved && prefOk) {
+      message.success('档案已保存');
+    } else if (prefOk && !measureSaved) {
+      message.success('衣冠取向已保存；身仪待后端开通 PUT 后再同步云端');
+    } else if (measureSaved) {
+      message.success('身仪已保存');
+    } else {
+      message.error('保存失败，请稍后再试');
+    }
+    setSaving(false);
   };
 
   if (loading) {
@@ -170,14 +243,15 @@ export default function MeasurePanel() {
   }
 
   return (
-    <>
+    <div className={styles.archive}>
       <p className={styles.lead}>
         {recorded
-          ? '尺寸已收入档案。身高与体型留给之后的衣衫匹配使用，三围先记在这里。'
-          : '尚未建档。先记下身高与体型，之后匹配衣衫时会用到。'}
-        {updateTime ? ` 更新于 ${updateTime}` : ''}
+          ? '身仪与衣冠取向已收入档案，供市集筛选与量体裁案参考。'
+          : '分「身仪」「衣冠取向」两栏填写，可先存偏好，身仪同步待接口开通。'}
+        {updateTime ? ` 身仪更新于 ${updateTime}` : ''}
       </p>
 
+      <h2 className={styles.sectionTitle}>身仪</h2>
       <div className={styles.fieldGrid}>
         {FIELDS.map((field) => (
           <label key={field.key} className={styles.field}>
@@ -199,25 +273,123 @@ export default function MeasurePanel() {
         ))}
       </div>
 
-      <p className={styles.fieldLabel}>体型</p>
-      <div className={styles.shapes}>
-        {shapes.map((shape) => (
-          <button
-            key={shape}
-            type="button"
-            className={`${styles.shape} ${
-              draft.bodyShape === shape ? styles.shapeOn : ''
-            }`}
-            onClick={() =>
-              setDraft((prev) => ({
-                ...prev,
-                bodyShape: prev.bodyShape === shape ? null : shape,
-              }))
-            }
-          >
-            {shape}
-          </button>
-        ))}
+      <div className={styles.archiveSheet}>
+        <ArchiveRow label="体型">
+          {shapes.map((shape) => (
+            <Choice
+              key={shape}
+              active={draft.bodyShape === shape}
+              onClick={() =>
+                setDraft((prev) => ({
+                  ...prev,
+                  bodyShape: prev.bodyShape === shape ? null : shape,
+                }))
+              }
+            >
+              {shape}
+            </Choice>
+          ))}
+        </ArchiveRow>
+      </div>
+
+      <h2 className={styles.sectionTitle}>衣冠取向</h2>
+      <div className={styles.archiveSheet}>
+        <ArchiveRow label="惯用衣码">
+          {USUAL_SIZES.map((size) => (
+            <Choice
+              key={size}
+              active={prefs.usualSize === size}
+              onClick={() =>
+                setPrefs((prev) => ({
+                  ...prev,
+                  usualSize: prev.usualSize === size ? null : size,
+                }))
+              }
+            >
+              {size}
+            </Choice>
+          ))}
+        </ArchiveRow>
+
+        <ArchiveRow label="偏爱形制">
+          {PREFERRED_DYNASTIES.map((d) => (
+            <Choice
+              key={d}
+              active={prefs.preferredDynasties.includes(d)}
+              onClick={() =>
+                setPrefs((prev) => ({
+                  ...prev,
+                  preferredDynasties: toggleInList(prev.preferredDynasties, d),
+                }))
+              }
+            >
+              {d}
+            </Choice>
+          ))}
+        </ArchiveRow>
+
+        <ArchiveRow label="好尚色泽">
+          {PREFERRED_COLORS.map((c) => (
+            <Choice
+              key={c}
+              active={prefs.preferredColors.includes(c)}
+              onClick={() =>
+                setPrefs((prev) => ({
+                  ...prev,
+                  preferredColors: toggleInList(prev.preferredColors, c),
+                }))
+              }
+            >
+              <i
+                className={styles.swatch}
+                style={{ background: COLOR_SWATCH[c] }}
+              />
+              {c}
+            </Choice>
+          ))}
+        </ArchiveRow>
+
+        <ArchiveRow label="常赴场景">
+          {scenes.length > 0 ? (
+            scenes.map((s) => (
+              <Choice
+                key={s.id}
+                active={prefs.preferredSceneIds.includes(s.id)}
+                onClick={() =>
+                  setPrefs((prev) => ({
+                    ...prev,
+                    preferredSceneIds: toggleSceneId(
+                      prev.preferredSceneIds,
+                      s.id,
+                    ),
+                  }))
+                }
+              >
+                {s.name}
+              </Choice>
+            ))
+          ) : (
+            <span className={styles.groupHint}>场景标签暂不可用</span>
+          )}
+        </ArchiveRow>
+
+        <ArchiveRow label="接受成色">
+          {ACCEPTABLE_CONDITIONS.map(({ value, label }) => (
+            <Choice
+              key={value}
+              active={prefs.minConditionStatus === value}
+              onClick={() =>
+                setPrefs((prev) => ({
+                  ...prev,
+                  minConditionStatus:
+                    prev.minConditionStatus === value ? null : value,
+                }))
+              }
+            >
+              {label}
+            </Choice>
+          ))}
+        </ArchiveRow>
       </div>
 
       <button
@@ -228,6 +400,6 @@ export default function MeasurePanel() {
       >
         {saving ? '保存中…' : '保存档案'}
       </button>
-    </>
+    </div>
   );
 }

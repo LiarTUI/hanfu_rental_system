@@ -26,6 +26,10 @@ export default defineConfig({
       path: '/buy/:id',
       component: '@/pages/Buy',
     },
+    {
+      path: '/cart',
+      component: '@/pages/Cart',
+    },
   ],
   npmClient: 'pnpm',
   utoopack: {},
