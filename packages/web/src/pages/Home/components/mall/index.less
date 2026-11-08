@@ -13,6 +13,7 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
+    gap: 24px;
 
     .pageTitle {
       margin: 0;
@@ -27,6 +28,33 @@
       font-size: 12px;
       letter-spacing: 4px;
       color: #9a978f;
+    }
+
+    .searchBox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 360px;
+      margin-top: 12px;
+      padding: 6px 4px 8px;
+      border-bottom: 1px solid rgba(42, 40, 37, 0.22);
+
+      .searchIcon {
+        color: #9a978f;
+        font-size: 15px;
+      }
+
+      :global(.ant-input) {
+        font-family: 'Noto Serif SC';
+        font-size: 14px;
+        letter-spacing: 1px;
+        background: transparent;
+      }
+
+      :global(.ant-input::placeholder) {
+        color: #b3b0a8;
+      }
     }
 
     .dateCard {
@@ -72,13 +100,16 @@
   // ========== 筛选栏：断代 / 形制 / 排序 ==========
   .filterBar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    row-gap: 8px;
     margin-top: 40px;
     border-bottom: 1px solid rgba(42, 40, 37, 0.12);
 
     .dynastyTabs {
       display: flex;
-      gap: 36px;
+      flex-wrap: wrap;
+      gap: 28px 32px;
     }
 
     .dynastyTab {
@@ -101,11 +132,34 @@
       border-bottom-color: rgb(42, 40, 37);
     }
 
-    .styleSelect {
-      min-width: 150px;
-      margin-left: 40px;
-      padding-left: 32px;
+    .styleSelect,
+    .storeSelect,
+    .priceSelect {
+      min-width: 128px;
+      margin-left: 20px;
+      padding-left: 20px;
       border-left: 1px solid rgba(42, 40, 37, 0.12);
+    }
+
+    .featuredToggle {
+      margin-left: 16px;
+      padding: 0 0 12px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: #9a978f;
+      cursor: pointer;
+
+      &:hover {
+        color: rgb(42, 40, 37);
+      }
+    }
+
+    .featuredOn {
+      color: rgb(142, 53, 46);
+      font-weight: 700;
     }
 
     .sortSelect {
@@ -113,12 +167,69 @@
       margin-left: auto;
     }
 
-    // 让两个下拉的文字跟随页面衬线字体
     .styleSelect,
+    .storeSelect,
+    .priceSelect,
     .sortSelect {
       :global(.ant-select-selector) {
         font-family: 'Noto Serif SC';
       }
+    }
+  }
+
+  .personalizeBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    margin-top: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed rgba(42, 40, 37, 0.1);
+
+    .personalizeLabel {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: rgb(142, 53, 46);
+    }
+
+    .colorSelect {
+      min-width: 108px;
+    }
+
+    .tagSelect {
+      min-width: 120px;
+    }
+
+    .colorSelect,
+    .tagSelect {
+      :global(.ant-select-selector) {
+        font-family: 'Noto Serif SC';
+      }
+    }
+  }
+
+  .resultBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #9a978f;
+  }
+
+  .clearBtn {
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: rgb(142, 53, 46);
+    cursor: pointer;
+
+    &:hover {
+      opacity: 0.8;
     }
   }
 
@@ -135,16 +246,17 @@
 
     .goodsImgBox {
       position: relative;
-      height: 340px;
+      aspect-ratio: 3 / 4;
       overflow: hidden;
       background-color: #e9e7e1;
       border: 1px solid rgba(42, 40, 37, 0.06);
 
-      .goodsImg {
+      .goodsImg,
+      .goodsImgPlaceholder {
         display: block;
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
       }
 
       .featuredBadge {
@@ -251,5 +363,14 @@
     font-size: 14px;
     letter-spacing: 2px;
     color: #9a978f;
+
+    .emptyHint {
+      max-width: 420px;
+      margin: 16px auto 0;
+      font-size: 12px;
+      line-height: 1.7;
+      letter-spacing: 1px;
+      color: #b3b0a8;
+    }
   }
 }

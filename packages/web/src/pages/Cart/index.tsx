@@ -146,7 +146,14 @@ export default function Cart() {
           <div className={styles.storeList}>
             {groups.map((group) => (
               <section key={group.key} className={styles.store}>
-                <header className={styles.storeHead}>
+                <header
+                  className={`${styles.storeHead} ${styles.storeHeadLink}`}
+                  onClick={() =>
+                    navigate(`/store/${group.storeId || 'n'}`, {
+                      state: { storeName: group.storeName },
+                    })
+                  }
+                >
                   <span className={styles.storeMark}>
                     <ShopOutlined />
                   </span>
@@ -161,6 +168,7 @@ export default function Cart() {
                     className={styles.mergeBtn}
                     disabled
                     title="同店合并结算待后端开通 POST /api/order/from-cart"
+                    onClick={(e) => e.stopPropagation()}
                   >
                     合并结算
                   </Button>

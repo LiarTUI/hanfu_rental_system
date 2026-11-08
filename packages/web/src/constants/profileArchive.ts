@@ -17,6 +17,16 @@ export const PREFERRED_COLORS = [
   '绯桃',
 ] as const;
 
+/** 风格标签：与 tag 表 type=风格、市集 tags[].id 对齐（上架后可筛） */
+export const STYLE_FILTER_TAGS = [
+  { id: '6', name: '清冷感' },
+  { id: '7', name: '华丽贵气' },
+  { id: '8', name: '甜美少女' },
+  { id: '9', name: '侠气飒爽' },
+  { id: '10', name: '温柔挂' },
+  { id: '11', name: '端庄大气' },
+] as const;
+
 export const COLOR_SWATCH: Record<(typeof PREFERRED_COLORS)[number], string> = {
   黛蓝: '#3d5a80',
   朱砂: '#c23a2b',

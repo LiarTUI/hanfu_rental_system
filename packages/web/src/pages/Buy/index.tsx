@@ -465,7 +465,20 @@ export default function Buy() {
 
               {/* 出品商家 */}
               {product.storeName && (
-                <div className={styles.storeBox}>
+                <div
+                  className={`${styles.storeBox} ${
+                    product.storeId ? styles.storeBoxLink : ''
+                  }`}
+                  onClick={() => {
+                    if (!product.storeId) return;
+                    navigate(`/store/${product.storeId}`, {
+                      state: {
+                        storeName: product.storeName,
+                        storeLogoUrl: product.storeLogoUrl,
+                      },
+                    });
+                  }}
+                >
                   <span className={styles.storeAvatar}>
                     {product.storeLogoUrl ? (
                       <img
@@ -480,7 +493,9 @@ export default function Buy() {
                   <div>
                     <p className={styles.storeName}>{product.storeName}</p>
                     <p className={styles.storeMeta}>
-                      出品商家 · 衣况与档期咨询请联系商家
+                      {product.storeId
+                        ? '出品商家 · 点击查看铺面与在售衣衫'
+                        : '出品商家 · 衣况与档期咨询请联系商家'}
                     </p>
                   </div>
                 </div>

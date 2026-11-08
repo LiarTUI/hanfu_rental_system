@@ -4,26 +4,46 @@ export const getProductById = (id: string) => {
 };
 
 // ========== 市集商品（GET /api/product/market，首页「档期良选」复用） ==========
-// heat 后端暂未提供时由前端按 rating/reviewCount 折算兜底；
-// available=false → 卡片灰化并显示「当前档期已约满」，选定租赁档期后该卡被滤除
-// featured → 左上角显示红色「镇店良裁」角标
-export interface MarketProduct {
-  id: number;
+// id / heat / reviewCount / tag.id：Jackson Long→string；排序时 Number() 即可
+// available=false → 卡片灰化；未传租赁档期时 available 多为 null
+// featured → 左上角「镇店良裁」角标
+export interface MarketProductTag {
+  id: string;
   name: string;
-  rentPrice: number; // 日租金
-  rentUnit?: number; // 租金单位，1=天
-  dynasty: string; // 宋制 / 晋制 / 唐制 / 明制
-  category: string; // 外搭 / 下装 / 男装 / 步摇...
-  storeId: number;
-  storeName?: string; // 店铺名，接口暂未返回时显示占位
-  coverUrl?: string;
-  stock?: number;
-  rating?: number | null;
-  reviewCount?: number;
-  heat: number; // 热度（排序用）
-  available?: boolean; // 选定档期内是否可租（后端档期校验）
-  featured?: boolean;
+  type: string; // 场景 | 风格
 }
+
+export interface MarketProduct {
+  id: string;
+  name: string;
+  coverUrl?: string;
+  rentPrice: number;
+  dynasty: string;
+  category: string;
+  storeName?: string;
+  storeId?: string;
+  color?: string | null;
+  suitableBodyShape?: string | null;
+  suitableHeightMin?: number | null;
+  suitableHeightMax?: number | null;
+  tags?: MarketProductTag[];
+  available?: boolean | null;
+  heat?: number | string | null;
+  rating?: number | null;
+  reviewCount?: number | string | null;
+  featured?: boolean;
+  rentUnit?: number;
+  stock?: number;
+}
+
+/** 市集列表排序用热度：优先 heat，否则 rating/reviewCount 兜底 */
+export const marketHeat = (g: MarketProduct) => {
+  if (g.heat !== undefined && g.heat !== null && g.heat !== '') {
+    const n = Number(g.heat);
+    if (!Number.isNaN(n)) return n;
+  }
+  return Math.round((g.rating ?? 0) * 20 + Number(g.reviewCount ?? 0));
+};
 
 // 市集商品列表：仅上架且审核通过的商品
 // params.startDate/endDate（YYYY-MM-DD，可选）：传入时后端逐商品校验该区间档期，
