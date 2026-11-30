@@ -16,6 +16,7 @@ export type OrderData = {
   platformCommission: number; // 平台抽成
   merchantIncome: number; // 商家实际入账
   trackingNoSend: string | null; // 发货物流单号，null = 待发货
+  expressCompany?: string | null; // 发货快递公司（待后端补充字段，发货接口已提交）
   trackingNoReturn: string | null; // 退回物流单号（归还阶段才有）
 };
 

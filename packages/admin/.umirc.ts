@@ -70,6 +70,8 @@ export default defineConfig({
     {
       path: '/store',
       name: '店铺管理',
+      // 仅平台管理员可见:后端不下发 /store 路径给商家即隐藏(见 access.ts)
+      access: 'menuStore',
       routes: [
         {
           path: '/store/list',

@@ -1,12 +1,20 @@
-import { getAllProducts, getSkus } from '@/services/products';
+import {
+  getAllProducts,
+  getSkus,
+  getStoreProducts,
+  getStoreSkus,
+} from '@/services/products';
 import type { TableColumnsType } from 'antd';
 import { Tag } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { CustomTable } from 'shared';
-import type { ProductData } from '../../list/type';
+import type { ProductData } from '../list/type';
 import { CONDITION_STATUS, type SkuData } from './type';
 
 export default function ProductSku() {
+  // 与 Dashboard 同一判定:storeid 为 0/缺省 = 平台管理员,否则 = 商家
+  // 商家走本店接口(SKU 台账 + 商品名映射都按本店过滤)
+  const isMerchant = Number(localStorage.getItem('storeid')) !== 0;
   const [skus, setSkus] = useState<SkuData[]>([]);
   const [products, setProducts] = useState<ProductData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,10 +87,12 @@ export default function ProductSku() {
     (async () => {
       try {
         // 台账 + 商品名映射并行拉取（后端均按时间倒序/全量返回）
-        const [skuRes, productRes] = await Promise.all([
-          getSkus(),
-          getAllProducts(),
-        ]);
+        // 商家两个接口都换本店口径,保证映射表不含别店商品
+        const [skuRes, productRes] = await Promise.all(
+          isMerchant
+            ? [getStoreSkus(), getStoreProducts()]
+            : [getSkus(), getAllProducts()],
+        );
         setSkus(skuRes?.data ?? []);
         setProducts(productRes?.data ?? []);
       } finally {

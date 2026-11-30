@@ -1,4 +1,8 @@
-import { getAllOrders, getReviewsByOrder } from '@/services/orders';
+import {
+  getAllOrders,
+  getReviewsByOrder,
+  getStoreOrders,
+} from '@/services/orders';
 import type { TableColumnsType } from 'antd';
 import { Descriptions, Modal, Rate, Tag } from 'antd';
 import { useEffect, useState } from 'react';
@@ -11,6 +15,9 @@ const fmtMoney = (v: number | null | undefined) =>
   v == null ? '-' : `¥${v.toFixed(2)}`;
 
 function List() {
+  // 与 Dashboard 同一判定:storeid 为 0/缺省 = 平台管理员,否则 = 商家
+  // 商家走本店订单接口,且隐藏"店铺ID"列与搜索框(本店数据无意义)
+  const isMerchant = Number(localStorage.getItem('storeid')) !== 0;
   const [orders, setOrders] = useState<OrderData[]>([]);
   // 当前查看的订单；非空即弹窗打开
   const [detailRecord, setDetailRecord] = useState<OrderData | null>(null);
@@ -50,12 +57,17 @@ function List() {
       key: 'userId',
       width: 90,
     },
-    {
-      title: '店铺ID',
-      dataIndex: 'storeId',
-      key: 'storeId',
-      width: 90,
-    },
+    // 商家视图不展示店铺ID列(全部为本店订单)
+    ...(isMerchant
+      ? []
+      : [
+          {
+            title: '店铺ID',
+            dataIndex: 'storeId',
+            key: 'storeId',
+            width: 90,
+          } as const,
+        ]),
     {
       title: '下单时间',
       dataIndex: 'createTime',
@@ -132,7 +144,8 @@ function List() {
   }, [detailRecord]);
 
   const initData = async () => {
-    const res = await getAllOrders();
+    // 商家只拉本店订单(后端按 token 过滤);平台管理员拉全量
+    const res = isMerchant ? await getStoreOrders() : await getAllOrders();
     // umi request 返回整个响应对象，订单列表在 res.data 里
     setOrders(res?.data ?? []);
   };
@@ -148,7 +161,10 @@ function List() {
         searchFields={[
           { field: 'orderNo', label: '订单号' },
           { field: 'userId', label: '用户ID' },
-          { field: 'storeId', label: '店铺ID' },
+          // 商家视图隐藏店铺ID搜索框
+          ...(isMerchant
+            ? []
+            : [{ field: 'storeId' as const, label: '店铺ID' }]),
         ]}
         // 操作列：详情（全状态）、关闭（危险+确认）；发货已移交商家端
         // 后端修改类接口就绪前先占位，onClick 里接真实请求

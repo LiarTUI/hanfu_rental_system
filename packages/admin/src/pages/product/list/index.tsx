@@ -1,4 +1,4 @@
-import { getAllProducts } from '@/services/products';
+import { getAllProducts, getStoreProducts } from '@/services/products';
 import type { TableColumnsType } from 'antd';
 import { Descriptions, Image, Modal, Tag } from 'antd';
 import { useEffect, useState } from 'react';
@@ -17,6 +17,9 @@ const fmtMoney = (v: number | null | undefined) =>
   v == null ? '-' : `¥${v.toFixed(2)}`;
 
 function ProductList() {
+  // 与 Dashboard 同一判定:storeid 为 0/缺省 = 平台管理员,否则 = 商家
+  // 商家走本店商品接口,且隐藏"店铺ID"列(本店数据无意义)
+  const isMerchant = Number(localStorage.getItem('storeid')) !== 0;
   const [products, setProducts] = useState<ProductData[]>([]);
   // 当前查看的商品；非空即弹窗打开
   const [detailRecord, setDetailRecord] = useState<ProductData | null>(null);
@@ -38,12 +41,17 @@ function ProductList() {
       width: 220,
       ellipsis: true,
     },
-    {
-      title: '店铺ID',
-      dataIndex: 'storeId',
-      key: 'storeId',
-      width: 90,
-    },
+    // 商家视图不展示店铺ID列(全部为本店商品)
+    ...(isMerchant
+      ? []
+      : [
+          {
+            title: '店铺ID',
+            dataIndex: 'storeId',
+            key: 'storeId',
+            width: 90,
+          } as const,
+        ]),
     {
       title: '类目',
       dataIndex: 'category',
@@ -125,7 +133,8 @@ function ProductList() {
   }, []);
 
   const initData = async () => {
-    const res = await getAllProducts();
+    // 商家只拉本店商品(后端按 token 过滤);平台管理员拉全量
+    const res = isMerchant ? await getStoreProducts() : await getAllProducts();
     // umi request 返回整个响应对象，商品列表在 res.data 里
     setProducts(res?.data ?? []);
   };
