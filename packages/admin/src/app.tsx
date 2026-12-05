@@ -28,9 +28,22 @@ export async function getInitialState(): Promise<AdminInitialState> {
   try {
     const res: any = await getSysMenu();
     const list: any[] = Array.isArray(res?.data) ? res.data : [];
-    const menuPaths = list
-      .map((m) => (typeof m === 'string' ? m : m?.path))
-      .filter(Boolean);
+    // 后端返回扁平结构，子菜单 path 是相对路径（如 ship），
+    // 需按 parentId 拼出完整路由（/order + ship → /order/ship）再做 access 匹配
+    const byId = new Map<string, any>(
+      list
+        .filter((m) => m && typeof m === 'object')
+        .map((m) => [String(m.id), m]),
+    );
+    const fullPath = (m: any): string => {
+      const p = typeof m === 'string' ? m : m?.path;
+      if (!p) return '';
+      if (p.startsWith('/')) return p; // 已是完整路径（顶级菜单）
+      const parent = byId.get(String(m.parentId));
+      const parentPath = parent ? fullPath(parent) : '';
+      return `${parentPath}/${p}`;
+    };
+    const menuPaths = list.map(fullPath).filter(Boolean);
     return { name, menuPaths };
   } catch {
     return { name, menuPaths: [] };
