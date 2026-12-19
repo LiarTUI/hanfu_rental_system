@@ -52,3 +52,25 @@ export function groupCartByStore(items: CartItemData[]): StoreCartGroup[] {
   });
   return Array.from(map.values());
 }
+
+/** 同店合并结算：至少两件、有店铺、租期起止完全一致 */
+export function mergeHint(group: StoreCartGroup): {
+  ok: boolean;
+  title: string;
+} {
+  if (group.items.length < 2) {
+    return { ok: false, title: '至少两件才能合并为一张契书' };
+  }
+  if (!group.storeId) {
+    return { ok: false, title: '缺少店铺信息，无法合并结算' };
+  }
+  const start = group.items[0].rentStartDate;
+  const end = group.items[0].rentEndDate;
+  const samePeriod = group.items.every(
+    (item) => item.rentStartDate === start && item.rentEndDate === end,
+  );
+  if (!samePeriod) {
+    return { ok: false, title: '同店合并需租期起止一致，请先统一档期' };
+  }
+  return { ok: true, title: '同店同档期合并为一张契书' };
+}

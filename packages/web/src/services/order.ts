@@ -42,21 +42,18 @@ export interface CreateOrderResult {
   errorMsg?: string;
 }
 
-export const createOrder = async (data: {
-  skuId: string;
-  startDate: string; // YYYY-MM-DD
-  endDate: string; // YYYY-MM-DD
-}): Promise<CreateOrderResult> => {
-  const res = await request<{
-    success: boolean;
-    data?:
-      | number
-      | string
-      | (Record<string, unknown> & CreateOrderResult['data']);
-    errorMsg?: string;
-  }>('/api/order', { method: 'POST', data });
-  // 兼容后端多种返回：data 为裸订单 id（数字/字符串）、{ id, ... }、{ orderId, ... } 或 { order: { id, ... } }
-  // 裸数字仅兼容旧联调数据；雪花 ID 场景后端会以字符串返回，此处只做透传不做数值转换
+type RawCreateOrderResponse = {
+  success: boolean;
+  data?:
+    | number
+    | string
+    | (Record<string, unknown> & CreateOrderResult['data']);
+  errorMsg?: string;
+};
+
+// 兼容后端多种返回：data 为裸订单 id（数字/字符串）、{ id, ... }、{ orderId, ... } 或 { order: { id, ... } }
+// 裸数字仅兼容旧联调数据；雪花 ID 场景后端会以字符串返回，此处只做透传不做数值转换
+function normalizeCreateResult(res: RawCreateOrderResponse): CreateOrderResult {
   const d = res?.data;
   if (d == null) return res as CreateOrderResult;
   if (typeof d === 'number') return { ...res, data: { id: String(d) } };
@@ -70,6 +67,29 @@ export const createOrder = async (data: {
   if (typeof d === 'object')
     return { ...res, data: { ...d, id: String(d.id) } };
   return res as CreateOrderResult;
+}
+
+export const createOrder = async (data: {
+  skuId: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+}): Promise<CreateOrderResult> => {
+  const res = await request<RawCreateOrderResponse>('/api/order', {
+    method: 'POST',
+    data,
+  });
+  return normalizeCreateResult(res);
+};
+
+// 衣笥同店合并下单：cartItemIds 为雪花 ID 字符串，须同一店铺且同一租期起止
+export const createOrderFromCart = async (
+  cartItemIds: string[],
+): Promise<CreateOrderResult> => {
+  const res = await request<RawCreateOrderResponse>('/api/order/from-cart', {
+    method: 'POST',
+    data: { cartItemIds },
+  });
+  return normalizeCreateResult(res);
 };
 
 // 模拟支付：0 待支付 → 1 待发货（后续接支付宝只换此实现）

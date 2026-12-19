@@ -54,7 +54,7 @@ pnpm install
 ### 本地开发
 
 ```bash
-pnpm dev          # 启动用户端 web（http://localhost:8000）
+pnpm dev          # 启动用户端 web（http://localhost:8001）
 pnpm dev:admin    # 启动管理后台 admin（http://localhost:8002）
 pnpm dev:all      # 同时启动 web 和 admin
 ```

@@ -1,31 +1,57 @@
-import { getAllProducts, getStoreProducts } from '@/services/products';
+import {
+  auditProduct,
+  createProduct,
+  getAllProducts,
+  getStoreProducts,
+  resubmitProduct,
+  toggleProductShelf,
+  type ProductSavePayload,
+} from '@/services/products';
 import type { TableColumnsType } from 'antd';
-import { Descriptions, Image, Modal, Tag } from 'antd';
-import { useEffect, useState } from 'react';
+import {
+  Alert,
+  Button,
+  Descriptions,
+  Form,
+  Image,
+  Input,
+  Modal,
+  Space,
+  Tag,
+  message,
+} from 'antd';
+import { useEffect, useMemo, useState } from 'react';
 import { CustomTable } from 'shared';
+import ProductForm from './ProductForm';
+import styles from './index.less';
 import { AUDIT_STATUS, RENT_UNIT, type ProductData } from './type';
 
-/** 从已加载数据里派生枚举列的筛选项（类目/形制是后端自由字符串，无固定字典） */
 const deriveFilters = (list: ProductData[], field: 'category' | 'dynasty') =>
   [...new Set(list.map((p) => p[field]).filter(Boolean))].map((v) => ({
     text: v,
     value: v,
   }));
 
-// 金额统一两位小数；空值兜底为 -
 const fmtMoney = (v: number | null | undefined) =>
   v == null ? '-' : `¥${v.toFixed(2)}`;
 
 function ProductList() {
-  // 与 Dashboard 同一判定:storeid 为 0/缺省 = 平台管理员,否则 = 商家
-  // 商家走本店商品接口,且隐藏"店铺ID"列(本店数据无意义)
   const isMerchant = Number(localStorage.getItem('storeid')) !== 0;
   const [products, setProducts] = useState<ProductData[]>([]);
-  // 当前查看的商品；非空即弹窗打开
   const [detailRecord, setDetailRecord] = useState<ProductData | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState<'create' | 'resubmit'>('create');
+  const [editing, setEditing] = useState<ProductData | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [actingId, setActingId] = useState<string | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<ProductData | null>(null);
+  const [rejectForm] = Form.useForm<{ remark: string }>();
 
-  // 短内容列定宽防止加载/筛选时列宽跳动；
-  // 标注 TableColumnsType 后 onFilter/render 的参数自动获得类型
+  const pendingCount = useMemo(
+    () => products.filter((p) => p.auditStatus === 0).length,
+    [products],
+  );
+
   const columns: TableColumnsType<ProductData> = [
     {
       title: '封面',
@@ -41,7 +67,6 @@ function ProductList() {
       width: 220,
       ellipsis: true,
     },
-    // 商家视图不展示店铺ID列(全部为本店商品)
     ...(isMerchant
       ? []
       : [
@@ -73,14 +98,14 @@ function ProductList() {
       dataIndex: 'rentPrice',
       key: 'rentPrice',
       width: 110,
-      render: (v: number) => `¥${v.toFixed(2)}`,
+      render: (v: number) => `¥${Number(v).toFixed(2)}`,
     },
     {
       title: '押金',
       dataIndex: 'deposit',
       key: 'deposit',
       width: 100,
-      render: (v: number) => `¥${v.toFixed(2)}`,
+      render: (v: number) => `¥${Number(v).toFixed(2)}`,
     },
     {
       title: '库存',
@@ -89,26 +114,22 @@ function ProductList() {
       width: 80,
     },
     {
-      title: '评分',
-      key: 'rating',
-      width: 110,
-      render: (_: any, record: ProductData) =>
-        record.rating == null
-          ? '—'
-          : `${record.rating.toFixed(1)}分 (${record.reviewCount ?? 0}评)`,
-    },
-    {
       title: '审核状态',
       dataIndex: 'auditStatus',
       key: 'auditStatus',
-      width: 110,
+      width: 120,
+      filters: Object.entries(AUDIT_STATUS).map(([value, s]) => ({
+        text: s.text,
+        value: Number(value),
+      })),
+      onFilter: (value, record) => record.auditStatus === Number(value),
       render: (v: number) => {
         const s = AUDIT_STATUS[v];
         return s ? <Tag color={s.color}>{s.text}</Tag> : v;
       },
     },
     {
-      title: '状态',
+      title: '上架状态',
       dataIndex: 'status',
       key: 'status',
       width: 100,
@@ -116,7 +137,7 @@ function ProductList() {
         { text: '上架', value: 1 },
         { text: '下架', value: 0 },
       ],
-      onFilter: (value, record) => record.status === value,
+      onFilter: (value, record) => record.status === Number(value),
       render: (v: number) =>
         v === 1 ? <Tag color="green">上架</Tag> : <Tag>下架</Tag>,
     },
@@ -133,26 +154,127 @@ function ProductList() {
   }, []);
 
   const initData = async () => {
-    // 商家只拉本店商品(后端按 token 过滤);平台管理员拉全量
     const res = isMerchant ? await getStoreProducts() : await getAllProducts();
-    // umi request 返回整个响应对象，商品列表在 res.data 里
     setProducts(res?.data ?? []);
+  };
+
+  const openCreate = () => {
+    setFormMode('create');
+    setEditing(null);
+    setFormOpen(true);
+  };
+
+  const openResubmit = (record: ProductData) => {
+    setFormMode('resubmit');
+    setEditing(record);
+    setFormOpen(true);
+  };
+
+  const handleSave = async (payload: ProductSavePayload) => {
+    setSubmitting(true);
+    try {
+      const res =
+        formMode === 'create'
+          ? await createProduct(payload)
+          : await resubmitProduct(editing!.id, payload);
+      if (res?.success) {
+        message.success(
+          formMode === 'create'
+            ? '已提交审核，通过前保持下架'
+            : '已重新提交审核',
+        );
+        setFormOpen(false);
+        initData();
+      } else {
+        message.error(res?.errorMsg ?? '提交失败');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAudit = async (
+    record: ProductData,
+    passed: boolean,
+    remark?: string,
+  ) => {
+    setActingId(String(record.id));
+    try {
+      const res = await auditProduct({
+        productId: record.id,
+        passed,
+        remark,
+      });
+      if (res?.success) {
+        message.success(passed ? '已通过并上架到市集' : '已驳回，商品保持下架');
+        setDetailRecord(null);
+        setRejectTarget(null);
+        rejectForm.resetFields();
+        initData();
+      } else {
+        message.error(res?.errorMsg ?? '审核失败');
+      }
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleRejectOk = async () => {
+    const { remark } = await rejectForm.validateFields();
+    if (!rejectTarget) return;
+    await handleAudit(rejectTarget, false, remark);
+  };
+
+  const handleShelf = async (record: ProductData) => {
+    const next: 0 | 1 = record.status === 1 ? 0 : 1;
+    setActingId(String(record.id));
+    try {
+      const res = await toggleProductShelf({
+        productId: record.id,
+        status: next,
+      });
+      if (res?.success) {
+        message.success(next === 1 ? '已上架' : '已下架');
+        initData();
+      } else {
+        message.error(res?.errorMsg ?? '操作失败');
+      }
+    } finally {
+      setActingId(null);
+    }
   };
 
   return (
     <div>
+      {!isMerchant && pendingCount > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={`有 ${pendingCount} 件商品待审核。通过后将自动上架到市集，驳回后商家修改再提交。`}
+        />
+      )}
       <CustomTable
         bordered
         rowKey="id"
         columns={columns}
         data={products}
-        // 平铺搜索区：每字段一个独立搜索框（多框 AND，客户端过滤）
+        rowClassName={(record) =>
+          record.auditStatus === 0 ? styles.pendingRow : ''
+        }
         searchFields={[
           { field: 'name', label: '商品名称' },
           { field: 'category', label: '类目' },
           { field: 'dynasty', label: '形制' },
         ]}
         scroll={{ x: 'max-content' }}
+        toolbar={
+          isMerchant ? (
+            <Button type="primary" onClick={openCreate}>
+              提交上架申请
+            </Button>
+          ) : null
+        }
         actions={[
           {
             key: 'detail',
@@ -160,9 +282,39 @@ function ProductList() {
             onClick: (r) => setDetailRecord(r),
           },
           {
-            key: 'upAndDown', //上下架
+            key: 'approve',
+            label: '通过',
+            hidden: (r) => isMerchant || r.auditStatus !== 0,
+            loading: (r) => actingId === String(r.id),
+            confirm: (r) => `确认通过「${r.name}」？通过后将上架到市集`,
+            onClick: (r) => handleAudit(r, true),
+          },
+          {
+            key: 'reject',
+            label: '驳回',
+            danger: true,
+            hidden: (r) => isMerchant || r.auditStatus !== 0,
+            onClick: (r) => {
+              rejectForm.resetFields();
+              setRejectTarget(r);
+            },
+          },
+          {
+            key: 'resubmit',
+            label: '重新提交',
+            hidden: (r) => !isMerchant || r.auditStatus !== 2,
+            onClick: (r) => openResubmit(r),
+          },
+          {
+            key: 'upAndDown',
             label: (record) => (record.status === 0 ? '上架' : '下架'),
-            onClick: (r) => console.log(r),
+            hidden: (r) => r.auditStatus !== 1,
+            loading: (r) => actingId === String(r.id),
+            confirm: (r) =>
+              r.status === 1
+                ? `确认下架「${r.name}」？下架后市集不可见`
+                : `确认上架「${r.name}」？`,
+            onClick: (r) => handleShelf(r),
           },
         ]}
       />
@@ -170,10 +322,32 @@ function ProductList() {
         title={`商品详情 ${detailRecord?.name ?? ''}`}
         open={!!detailRecord}
         width={600}
-        okText="关闭"
-        onOk={() => setDetailRecord(null)}
         onCancel={() => setDetailRecord(null)}
-        cancelButtonProps={{ style: { display: 'none' } }}
+        footer={
+          detailRecord && !isMerchant && detailRecord.auditStatus === 0 ? (
+            <Space>
+              <Button onClick={() => setDetailRecord(null)}>关闭</Button>
+              <Button
+                danger
+                onClick={() => {
+                  rejectForm.resetFields();
+                  setRejectTarget(detailRecord);
+                }}
+              >
+                驳回
+              </Button>
+              <Button
+                type="primary"
+                loading={actingId === String(detailRecord.id)}
+                onClick={() => handleAudit(detailRecord, true)}
+              >
+                通过并上架
+              </Button>
+            </Space>
+          ) : (
+            <Button onClick={() => setDetailRecord(null)}>关闭</Button>
+          )
+        }
       >
         {detailRecord && (
           <Descriptions bordered size="small" column={2}>
@@ -187,29 +361,24 @@ function ProductList() {
                 '—'
               )}
             </Descriptions.Item>
-            <Descriptions.Item label="店铺ID">
-              {detailRecord.storeId}
-            </Descriptions.Item>
+            {!isMerchant && (
+              <Descriptions.Item label="店铺ID">
+                {detailRecord.storeId}
+              </Descriptions.Item>
+            )}
             <Descriptions.Item label="库存">
               {detailRecord.stock}
             </Descriptions.Item>
-            <Descriptions.Item label="评分">
-              {detailRecord.rating == null
-                ? '—'
-                : `${detailRecord.rating.toFixed(1)}分 (${
-                    detailRecord.reviewCount ?? 0
-                  }评)`}
-            </Descriptions.Item>
             <Descriptions.Item label="类目">
-              {detailRecord.category}
+              {detailRecord.category || '—'}
             </Descriptions.Item>
             <Descriptions.Item label="形制">
-              {detailRecord.dynasty}
+              {detailRecord.dynasty || '—'}
             </Descriptions.Item>
             <Descriptions.Item label="颜色">
               {detailRecord.color || '—'}
             </Descriptions.Item>
-            <Descriptions.Item label="上下架">
+            <Descriptions.Item label="上架状态">
               {detailRecord.status === 1 ? (
                 <Tag color="green">上架</Tag>
               ) : (
@@ -275,6 +444,44 @@ function ProductList() {
             </Descriptions.Item>
           </Descriptions>
         )}
+      </Modal>
+
+      <ProductForm
+        open={formOpen}
+        mode={formMode}
+        initial={editing}
+        submitting={submitting}
+        onCancel={() => setFormOpen(false)}
+        onSubmit={handleSave}
+      />
+
+      <Modal
+        title="驳回上架申请"
+        open={!!rejectTarget}
+        okText="确认驳回"
+        okButtonProps={{ danger: true }}
+        confirmLoading={actingId === String(rejectTarget?.id ?? '')}
+        onOk={handleRejectOk}
+        onCancel={() => setRejectTarget(null)}
+      >
+        <p style={{ marginBottom: 12 }}>
+          驳回「{rejectTarget?.name}
+          」后商品保持下架，商家可根据原因修改后重新提交。
+        </p>
+        <Form form={rejectForm} layout="vertical">
+          <Form.Item
+            name="remark"
+            label="驳回原因"
+            rules={[{ required: true, message: '请填写驳回原因' }]}
+          >
+            <Input.TextArea
+              rows={4}
+              maxLength={255}
+              showCount
+              placeholder="请说明需要商家修改的内容"
+            />
+          </Form.Item>
+        </Form>
       </Modal>
     </div>
   );

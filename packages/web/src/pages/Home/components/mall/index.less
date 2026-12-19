@@ -97,12 +97,10 @@
     }
   }
 
-  // ========== 筛选栏：断代 / 形制 / 排序 ==========
+  // ========== 断代 tabs ==========
   .filterBar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    row-gap: 8px;
     margin-top: 40px;
     border-bottom: 1px solid rgba(42, 40, 37, 0.12);
 
@@ -131,19 +129,31 @@
       font-weight: 700;
       border-bottom-color: rgb(42, 40, 37);
     }
+  }
+
+  // ========== 筛选行：形制 / 铺面 / 日租 / 镇店良裁 / 排序 ==========
+  .mallFilterBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(42, 40, 37, 0.12);
 
     .styleSelect,
     .storeSelect,
     .priceSelect {
       min-width: 128px;
-      margin-left: 20px;
-      padding-left: 20px;
+    }
+
+    .storeSelect,
+    .priceSelect {
+      padding-left: 24px;
       border-left: 1px solid rgba(42, 40, 37, 0.12);
     }
 
     .featuredToggle {
-      margin-left: 16px;
-      padding: 0 0 12px;
+      padding: 0;
       border: none;
       background: transparent;
       font-family: inherit;

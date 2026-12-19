@@ -10,10 +10,9 @@ export const getStoreOrders = () => {
 };
 
 // 商家端发货:提交快递公司 + 物流单号
-// 后端职责:校验订单归属本店且状态为待发货(1),持久化物流信息后订单转租赁中(2);
-// expressCompany 需后端在 Orders 表新增字段(目前实体只有 trackingNoSend)
+// 后端职责:校验订单归属本店且状态为待发货(1),持久化物流信息后订单转运输中(2)
 export const shipOrder = (data: {
-  orderId: number;
+  orderId: number | string;
   expressCompany: string;
   trackingNo: string;
 }) => {
@@ -22,7 +21,7 @@ export const shipOrder = (data: {
 
 // 按订单查用户评价（原独立"用户评价"页面已并入订单详情弹窗）
 // 返回字段以 @/pages/order/list/type.ts 的 ReviewData 为准
-export const getReviewsByOrder = (orderId: number) => {
+export const getReviewsByOrder = (orderId: number | string) => {
   return request('/api/admin/review/list', {
     params: { orderId },
   });

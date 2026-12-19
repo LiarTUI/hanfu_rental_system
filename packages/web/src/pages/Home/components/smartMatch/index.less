@@ -169,10 +169,10 @@
     }
   }
 
-  // ========== 步骤 2：气韵卡片（2x2）==========
+  // ========== 步骤 2：气韵卡片（6 风格 + 不拘一格，3 列）==========
   .styleGrid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 22px;
 
     .styleCard {
@@ -346,12 +346,20 @@
       letter-spacing: 6px;
       color: rgb(42, 40, 37);
     }
+
+    .loadingSub {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 3px;
+      color: rgb(130, 127, 120);
+    }
   }
 
-  // ========== 步骤 5：结果占位 ==========
-  .resultCard {
+  // ========== 步骤 5：推演结果 ==========
+  .resultSummary {
     width: 560px;
-    padding: 28px 32px;
+    margin-bottom: 18px;
+    padding: 22px 32px;
     background-color: #fff;
     border: 1px solid rgba(42, 40, 37, 0.15);
 
@@ -366,37 +374,175 @@
         margin-left: 4px;
       }
     }
+  }
 
-    .resultBtns {
+  .filteredTip {
+    margin: 0 0 18px;
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: rgb(142, 53, 46);
+  }
+
+  .recList {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+    margin-bottom: 36px;
+
+    .recCard {
       display: flex;
-      gap: 16px;
-      margin-top: 24px;
+      background-color: #fff;
+      border: 1px solid rgba(42, 40, 37, 0.14);
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.2s;
 
-      button {
-        flex: 1;
-        height: 46px;
-        font-family: inherit;
-        font-size: 14px;
-        letter-spacing: 4px;
-        cursor: pointer;
-        transition: opacity 0.2s;
+      &:hover {
+        border-color: rgb(142, 53, 46);
+        transform: translateY(-4px);
+      }
+    }
 
-        &:hover {
-          opacity: 0.85;
+    .recImgBox {
+      position: relative;
+      width: 180px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #f3f2ee, #b9b6ae);
+
+      .recImg {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .recImgPlaceholder {
+        width: 100%;
+        height: 100%;
+      }
+
+      .recRank {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 4px 12px;
+        background-color: rgba(42, 40, 37, 0.85);
+        color: rgb(248, 247, 242);
+        font-size: 12px;
+        letter-spacing: 1px;
+      }
+    }
+
+    .recBody {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 20px 22px;
+
+      .recHead {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+
+        .recName {
+          margin: 0;
+          font-size: 17px;
+          font-weight: 900;
+          letter-spacing: 1px;
+          color: rgb(42, 40, 37);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .recScore {
+          flex-shrink: 0;
+          font-size: 13px;
+          font-weight: 700;
+          letter-spacing: 1px;
+          color: rgb(142, 53, 46);
         }
       }
 
-      .restartBtn {
-        background-color: transparent;
-        border: 1px solid rgb(42, 40, 37);
-        color: rgb(42, 40, 37);
+      .recMeta {
+        margin: 0;
+        font-size: 13px;
+        color: rgb(130, 127, 120);
       }
 
-      .goRentBtn {
-        background-color: rgb(42, 40, 37);
-        border: 1px solid rgb(42, 40, 37);
-        color: rgb(248, 247, 242);
+      .recReasons {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+
+        li {
+          position: relative;
+          padding-left: 14px;
+          font-size: 12.5px;
+          line-height: 1.7;
+          color: rgb(130, 127, 120);
+
+          &::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 8px;
+            width: 5px;
+            height: 5px;
+            background-color: rgb(142, 53, 46);
+            transform: rotate(45deg);
+          }
+        }
       }
+    }
+  }
+
+  .recEmpty {
+    margin-bottom: 36px;
+    padding: 48px 0;
+    text-align: center;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: rgb(130, 127, 120);
+    background-color: #fff;
+    border: 1px dashed rgba(42, 40, 37, 0.2);
+  }
+
+  .resultActions {
+    display: flex;
+    gap: 16px;
+    width: 560px;
+
+    button {
+      flex: 1;
+      height: 46px;
+      font-family: inherit;
+      font-size: 14px;
+      letter-spacing: 4px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+
+      &:hover {
+        opacity: 0.85;
+      }
+    }
+
+    .restartBtn {
+      background-color: transparent;
+      border: 1px solid rgb(42, 40, 37);
+      color: rgb(42, 40, 37);
+    }
+
+    .goRentBtn {
+      background-color: rgb(42, 40, 37);
+      border: 1px solid rgb(42, 40, 37);
+      color: rgb(248, 247, 242);
     }
   }
 }

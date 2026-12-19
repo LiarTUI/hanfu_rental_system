@@ -226,7 +226,10 @@ function List() {
               <Descriptions.Item label="商家入账">
                 {fmtMoney(detailRecord.merchantIncome)}
               </Descriptions.Item>
-              <Descriptions.Item label="发货物流" span={2}>
+              <Descriptions.Item label="发货快递">
+                {detailRecord.expressCompany ?? '—'}
+              </Descriptions.Item>
+              <Descriptions.Item label="发货单号">
                 {detailRecord.trackingNoSend ?? '—'}
               </Descriptions.Item>
               <Descriptions.Item label="归还物流" span={2}>

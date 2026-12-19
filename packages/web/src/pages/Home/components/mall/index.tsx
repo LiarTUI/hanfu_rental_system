@@ -360,7 +360,7 @@ function Mall({ setActiveKey }: MallProps) {
         </div>
       </div>
 
-      {/* ========== 筛选栏：断代 / 形制 / 排序 ========== */}
+      {/* ========== 断代 tabs ========== */}
       <div className={styles.filterBar}>
         <div className={styles.dynastyTabs}>
           {dynastyTabs.map((t) => (
@@ -375,6 +375,10 @@ function Mall({ setActiveKey }: MallProps) {
             </span>
           ))}
         </div>
+      </div>
+
+      {/* ========== 筛选行：形制 / 铺面 / 日租 / 镇店良裁 / 排序 ========== */}
+      <div className={styles.mallFilterBar}>
         <Select
           variant="borderless"
           value={styleFilter}

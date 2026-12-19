@@ -4,7 +4,7 @@ export const getAllUsers = () => {
 };
 
 // 封禁/解封用户：status 1=正常 0=封禁
-export const updateUserStatus = (userId: number, status: 0 | 1) => {
+export const updateUserStatus = (userId: number | string, status: 0 | 1) => {
   return request('/api/admin/user/status', {
     method: 'POST',
     data: { userId, status },

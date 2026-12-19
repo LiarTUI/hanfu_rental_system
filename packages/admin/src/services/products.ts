@@ -28,3 +28,60 @@ export const getStoreSkus = (params?: {
 }) => {
   return request('/api/admin/sku/store/list', { params });
 };
+
+export type ProductSkuDraft = {
+  size: string;
+  conditionStatus: number;
+  quantity: number;
+};
+
+export type ProductSavePayload = {
+  name: string;
+  description?: string | null;
+  category?: string | null;
+  dynasty?: string | null;
+  color?: string | null;
+  suitableBodyShape?: string | null;
+  suitableHeightMin?: number | null;
+  suitableHeightMax?: number | null;
+  rentPrice: number;
+  deposit: number;
+  rentUnit: number;
+  minRentPeriod: number;
+  maxRentPeriod?: number | null;
+  cleaningFee?: number;
+  coverUrl?: string | null;
+  skus?: ProductSkuDraft[];
+};
+
+export const createProduct = (data: ProductSavePayload) =>
+  request('/api/admin/product/create', { method: 'POST', data });
+
+export const resubmitProduct = (
+  id: number | string,
+  data: ProductSavePayload,
+) => request(`/api/admin/product/${id}/resubmit`, { method: 'PUT', data });
+
+export const auditProduct = (data: {
+  productId: number | string;
+  passed: boolean;
+  remark?: string;
+}) => request('/api/admin/product/audit', { method: 'POST', data });
+
+export const toggleProductShelf = (data: {
+  productId: number | string;
+  status: 0 | 1;
+}) => request('/api/admin/product/shelf', { method: 'POST', data });
+
+export const uploadProductCover = (file: File) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return request<{
+    success: boolean;
+    data?: { coverUrl: string };
+    errorMsg?: string;
+  }>('/api/admin/product/cover', {
+    method: 'POST',
+    data: formData,
+  });
+};
