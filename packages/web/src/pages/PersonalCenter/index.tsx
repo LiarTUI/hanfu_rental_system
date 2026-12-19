@@ -6,6 +6,7 @@ import {
   returnOrder,
   type MyOrderData,
 } from '@/services/order';
+import { createReview } from '@/services/review';
 import { UserOutlined } from '@ant-design/icons';
 import { useNavigate } from '@umijs/max';
 import {
@@ -15,6 +16,7 @@ import {
   message,
   Modal,
   Popconfirm,
+  Rate,
   Spin,
   Upload,
 } from 'antd';
@@ -183,6 +185,53 @@ function PersonalCenter() {
           fetchOrders();
         } else {
           message.error(res?.errorMsg || '归还登记失败');
+        }
+      },
+    });
+  };
+
+  // 评价：已完成订单一单一评，星级 + 文字
+  const handleReview = (o: MyOrderData) => {
+    let rating = 5;
+    let content = '';
+    Modal.confirm({
+      title: `评价「${o.productName || '华衿衣衫'}」`,
+      content: (
+        <div>
+          <div style={{ marginBottom: 12 }}>
+            <Rate
+              defaultValue={5}
+              onChange={(v) => {
+                rating = v;
+              }}
+            />
+          </div>
+          <Input.TextArea
+            rows={4}
+            maxLength={200}
+            showCount
+            placeholder="衣衫品质、版型与客服体验如何？"
+            onChange={(e) => {
+              content = e.target.value.trim();
+            }}
+          />
+        </div>
+      ),
+      okText: '提交评价',
+      onOk: async () => {
+        if (!content) {
+          message.warning('请写几句评价内容');
+          return Promise.reject();
+        }
+        try {
+          const res = await createReview({ orderId: o.id, rating, content });
+          if (res?.success) {
+            message.success('评价提交成功，感谢反馈');
+          } else {
+            message.error(res?.errorMsg || '评价提交失败');
+          }
+        } catch {
+          message.error('评价服务暂不可用，请稍后再试');
         }
       },
     });
@@ -437,6 +486,16 @@ function PersonalCenter() {
                                 onClick={() => handleReturn(o)}
                               >
                                 归还衣衫
+                              </button>
+                            )}
+                            {/* 已完成(6)：一单一评，后端校验重复提交 */}
+                            {o.status === 6 && (
+                              <button
+                                className={styles.mainBtn}
+                                disabled={actingId === o.id}
+                                onClick={() => handleReview(o)}
+                              >
+                                评价衣衫
                               </button>
                             )}
                           </div>

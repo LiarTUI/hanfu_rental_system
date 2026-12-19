@@ -2,9 +2,10 @@ import {
   getAllOrders,
   getReviewsByOrder,
   getStoreOrders,
+  settleOrder,
 } from '@/services/orders';
 import type { TableColumnsType } from 'antd';
-import { Descriptions, Modal, Rate, Tag } from 'antd';
+import { Descriptions, InputNumber, message, Modal, Rate, Tag } from 'antd';
 import { useEffect, useState } from 'react';
 import { CustomTable } from 'shared';
 import styles from './index.less';
@@ -24,6 +25,10 @@ function List() {
   // 详情弹窗内的用户评价（原独立"用户评价"页面已并入此处）
   const [reviews, setReviews] = useState<ReviewData[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
+  // 结算定损弹窗：返还中(4)/查验中(5)的订单 → 已完成(6)，同时释放档期
+  const [settleRecord, setSettleRecord] = useState<OrderData | null>(null);
+  const [settleDeduction, setSettleDeduction] = useState<number>(0);
+  const [settleSubmitting, setSettleSubmitting] = useState(false);
   // 短内容列定宽防止加载/筛选时列宽跳动；
   // 标注 TableColumnsType 后 onFilter/render 的参数自动获得类型
   const columns: TableColumnsType<OrderData> = [
@@ -150,6 +155,47 @@ function List() {
     setOrders(res?.data ?? []);
   };
 
+  // 打开结算弹窗：默认无损全额退（扣款 0），上限为该单押金
+  const openSettle = (r: OrderData) => {
+    setSettleDeduction(0);
+    setSettleRecord(r);
+  };
+
+  const submitSettle = async () => {
+    if (!settleRecord) return;
+    const deduction = Number(settleDeduction ?? 0);
+    if (deduction < 0) {
+      message.warning('扣款金额不能为负数');
+      return;
+    }
+    if (deduction > (settleRecord.depositAmount ?? 0)) {
+      message.warning('扣款金额不能超过该单押金');
+      return;
+    }
+    setSettleSubmitting(true);
+    try {
+      const res = await settleOrder({
+        orderId: settleRecord.id,
+        deduction,
+      });
+      if (res?.success !== false) {
+        message.success(
+          deduction > 0
+            ? `结算完成，扣款 ¥${deduction.toFixed(2)}，押金余额退回用户`
+            : '结算完成，押金无损全额退回，档期已释放',
+        );
+        setSettleRecord(null);
+        initData();
+      } else {
+        message.error(res?.errorMsg || '结算失败');
+      }
+    } catch {
+      message.error('结算服务暂不可用，请稍后重试');
+    } finally {
+      setSettleSubmitting(false);
+    }
+  };
+
   return (
     <div className={styles.tableContainer}>
       <CustomTable
@@ -173,6 +219,13 @@ function List() {
             key: 'detail',
             label: '查看',
             onClick: (r) => setDetailRecord(r),
+          },
+          {
+            key: 'settle',
+            // 仅返还中(4)/查验中(5)订单可结算；结算后转已完成并释放档期
+            label: '查验结算',
+            hidden: (r) => r.status !== 4 && r.status !== 5,
+            onClick: openSettle,
           },
         ]}
         scroll={{ x: 'max-content' }}
@@ -265,6 +318,56 @@ function List() {
               ) : (
                 <div style={{ color: '#999' }}>暂无评价</div>
               )}
+            </div>
+          </>
+        )}
+      </Modal>
+      <Modal
+        title={`查验结算 ${settleRecord?.orderNo ?? ''}`}
+        open={!!settleRecord}
+        width={440}
+        okText="确认结算"
+        cancelText="取消"
+        confirmLoading={settleSubmitting}
+        onOk={submitSettle}
+        onCancel={() => setSettleRecord(null)}
+      >
+        {settleRecord && (
+          <>
+            <Descriptions size="small" column={1} style={{ marginBottom: 16 }}>
+              <Descriptions.Item label="订单状态">
+                {(() => {
+                  const s = ORDER_STATUS[settleRecord.status];
+                  return s ? (
+                    <Tag color={s.color}>{s.text}</Tag>
+                  ) : (
+                    settleRecord.status
+                  );
+                })()}
+              </Descriptions.Item>
+              <Descriptions.Item label="归还物流">
+                {settleRecord.trackingNoReturn ?? '—'}
+              </Descriptions.Item>
+              <Descriptions.Item label="冻结押金">
+                {fmtMoney(settleRecord.depositAmount)}
+              </Descriptions.Item>
+            </Descriptions>
+            <div style={{ fontWeight: 600, marginBottom: 8 }}>
+              押金扣款（质检定损）
+            </div>
+            <InputNumber
+              style={{ width: 200 }}
+              min={0}
+              max={settleRecord.depositAmount ?? 0}
+              step={0.01}
+              precision={2}
+              value={settleDeduction}
+              onChange={(v) => setSettleDeduction(Number(v ?? 0))}
+              addonBefore="¥"
+            />
+            <div style={{ color: '#999', fontSize: 12, marginTop: 8 }}>
+              填 0
+              表示质检无损、押金全额退回；结算后订单转为「已完成」，租赁档期同步释放。
             </div>
           </>
         )}

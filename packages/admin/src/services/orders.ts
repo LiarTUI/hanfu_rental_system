@@ -19,6 +19,15 @@ export const shipOrder = (data: {
   return request('/api/admin/order/ship', { method: 'POST', data });
 };
 
+// 订单结算定损:返还中(4)/查验中(5) → 已完成(6),档期随之释放
+// deduction 为押金扣款金额,0 = 质检无损全额退;商家仅限本店订单,平台不限
+export const settleOrder = (data: {
+  orderId: number | string;
+  deduction?: number;
+}) => {
+  return request('/api/admin/order/settle', { method: 'POST', data });
+};
+
 // 按订单查用户评价（原独立"用户评价"页面已并入订单详情弹窗）
 // 返回字段以 @/pages/order/list/type.ts 的 ReviewData 为准
 export const getReviewsByOrder = (orderId: number | string) => {

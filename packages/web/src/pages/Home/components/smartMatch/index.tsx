@@ -75,7 +75,9 @@ function SmartMatch({ setActiveKey }: SmartMatchProps) {
     // 后端 Jackson 全局把 Long 序列化为字符串，这里归一为 number，
     // 否则 typeof scene !== 'number' 的提交守卫会误判并把流程重置回步骤 1
     getScenes().then((res) =>
-      setSceneList((res?.data ?? []).map((s) => ({ ...s, id: Number(s.id) }))),
+      setSceneList(
+        (res?.data ?? []).map((s: SceneItem) => ({ ...s, id: Number(s.id) })),
+      ),
     );
   }, []);
 
