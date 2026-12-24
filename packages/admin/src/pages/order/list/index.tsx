@@ -8,6 +8,7 @@ import type { TableColumnsType } from 'antd';
 import { Descriptions, InputNumber, message, Modal, Rate, Tag } from 'antd';
 import { useEffect, useState } from 'react';
 import { CustomTable } from 'shared';
+import GarmentList from '../GarmentList';
 import styles from './index.less';
 import { ORDER_STATUS, type OrderData, type ReviewData } from './type';
 
@@ -181,8 +182,8 @@ function List() {
       if (res?.success !== false) {
         message.success(
           deduction > 0
-            ? `结算完成，扣款 ¥${deduction.toFixed(2)}，押金余额退回用户`
-            : '结算完成，押金无损全额退回，档期已释放',
+            ? `结算完成，扣款 ¥${deduction.toFixed(2)}，已记录应退余额`
+            : '结算完成，已记录押金全额应退，档期已释放',
         );
         setSettleRecord(null);
         initData();
@@ -245,6 +246,9 @@ function List() {
               <Descriptions.Item label="订单号" span={2}>
                 {detailRecord.orderNo}
               </Descriptions.Item>
+              <Descriptions.Item label="衣件清单" span={2}>
+                <GarmentList order={detailRecord} />
+              </Descriptions.Item>
               <Descriptions.Item label="订单状态">
                 {(() => {
                   const s = ORDER_STATUS[detailRecord.status];
@@ -273,6 +277,18 @@ function List() {
               <Descriptions.Item label="押金">
                 {fmtMoney(detailRecord.depositAmount)}
               </Descriptions.Item>
+              {detailRecord.status === 6 && (
+                <Descriptions.Item label="押金结算">
+                  {detailRecord.depositRefund == null ||
+                  detailRecord.depositDeduction == null
+                    ? '暂无结算明细'
+                    : `扣款 ${fmtMoney(
+                        detailRecord.depositDeduction,
+                      )} · 应退 ${fmtMoney(detailRecord.depositRefund)} · ${
+                        detailRecord.settledAt ?? ''
+                      }`}
+                </Descriptions.Item>
+              )}
               <Descriptions.Item label="平台佣金">
                 {fmtMoney(detailRecord.platformCommission)}
               </Descriptions.Item>

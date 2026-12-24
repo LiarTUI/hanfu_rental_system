@@ -1,5 +1,5 @@
-function SysMenu() {
-  return <div></div>;
-}
+import Management from '../Management';
 
-export default SysMenu;
+export default function Page() {
+  return <Management kind="menu" />;
+}

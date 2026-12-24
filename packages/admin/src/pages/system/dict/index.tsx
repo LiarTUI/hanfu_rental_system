@@ -1,5 +1,5 @@
-function Dict() {
-  return <div></div>;
-}
+import Management from '../Management';
 
-export default Dict;
+export default function Page() {
+  return <Management kind="dict" />;
+}

@@ -1,5 +1,5 @@
-function SysUser() {
-  return <div></div>;
-}
+import Management from '../Management';
 
-export default SysUser;
+export default function Page() {
+  return <Management kind="user" />;
+}

@@ -72,7 +72,7 @@ const sortOptions = [
 ];
 
 const priceOptions = [
-  { value: 'all', label: '日租不限' },
+  { value: 'all', label: '租金不限' },
   { value: 'lt60', label: '60 元以下' },
   { value: '60to100', label: '60 – 100 元' },
   { value: 'gt100', label: '100 元以上' },
@@ -497,7 +497,13 @@ function Mall({ setActiveKey }: MallProps) {
                     <span>¥</span>
                     {item.rentPrice}
                   </p>
-                  <span className={styles.per}>/ 日</span>
+                  <span className={styles.per}>
+                    {item.rentUnit === 2
+                      ? '/ 周'
+                      : item.rentUnit === 1
+                      ? '/ 日'
+                      : ''}
+                  </span>
                 </div>
               </div>
               <p className={styles.goodsMeta}>

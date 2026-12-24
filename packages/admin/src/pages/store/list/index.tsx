@@ -23,6 +23,7 @@ function StoreList() {
   const [submitting, setSubmitting] = useState(false);
   type CreateFormValues = {
     phone: string;
+    initialPassword: string;
     name: string;
     contactName?: string;
     address?: string;
@@ -118,14 +119,21 @@ function StoreList() {
     setStores(res?.data ?? []);
   };
 
-  // 新建商家：手机号即默认账号，密码由后端设默认值；佣金率按百分数填写，提交换算为小数
+  // 新建商家：手机号即默认账号，平台设置初始密码；佣金率按百分数填写，提交换算为小数
   const handleCreate = async () => {
-    const { phone, name, contactName, address, commissionRate } =
-      await form.validateFields();
+    const {
+      phone,
+      initialPassword,
+      name,
+      contactName,
+      address,
+      commissionRate,
+    } = await form.validateFields();
     setSubmitting(true);
     try {
       const res = await createMerchant({
         phone,
+        initialPassword,
         name,
         contactName,
         address,
@@ -179,6 +187,21 @@ function StoreList() {
         onCancel={() => setCreateOpen(false)}
       >
         <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
+          <Form.Item
+            name="initialPassword"
+            label="店长初始密码"
+            rules={[
+              {
+                required: true,
+                min: 8,
+                max: 24,
+                whitespace: true,
+                message: '请输入 8 至 24 位初始密码',
+              },
+            ]}
+          >
+            <Input.Password autoComplete="new-password" />
+          </Form.Item>
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item
@@ -237,7 +260,7 @@ function StoreList() {
           </Row>
         </Form>
         <p style={{ color: '#999', marginBottom: 0 }}>
-          手机号将作为商家默认账号；密码为系统默认值，商家登录后可自行修改，其余信息商家后续可补充完善。
+          手机号将作为商家默认账号；请单独设置初始密码，商家登录后可自行修改，其余信息商家后续可补充完善。
         </p>
       </Modal>
     </div>

@@ -1,5 +1,5 @@
-function SysRole() {
-  return <div></div>;
-}
+import Management from '../Management';
 
-export default SysRole;
+export default function Page() {
+  return <Management kind="role" />;
+}

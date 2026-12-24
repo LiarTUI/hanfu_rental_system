@@ -261,11 +261,14 @@
 
         .cardImgs {
           display: flex;
+          min-width: 0;
+          overflow-x: auto;
           flex: 1;
           gap: 14px;
 
           .cardImg,
           .imgPlaceholder {
+            flex-shrink: 0;
             width: 120px;
             height: 150px;
             border: 1px solid rgba(42, 40, 37, 0.08);

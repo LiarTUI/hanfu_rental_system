@@ -1,5 +1,6 @@
 // 运行时配置
 import type { RunTimeLayoutConfig } from '@umijs/max';
+import { request as apiRequest } from '@umijs/max';
 import { Button, Modal } from 'antd';
 import {
   createAuthResponseInterceptors,
@@ -24,9 +25,16 @@ export async function getInitialState(): Promise<AdminInitialState> {
   }
   // 后端 JWT 区分 user/admin 角色，admin token 访问不了 /api/user/profile，
   // 用户名在登录成功时存进 adminName；拿不到时回退默认名
-  const name = localStorage.getItem('adminName') || 'Admin';
+  let name = localStorage.getItem('adminName') || 'Admin';
   try {
-    const res: any = await getSysMenu();
+    const [res, me] = await Promise.all([
+      getSysMenu(),
+      apiRequest('/api/admin/me'),
+    ]);
+    if (me?.success) {
+      name = me.data.realName || me.data.username;
+      localStorage.setItem('storeid', String(me.data.storeId));
+    }
     const list: any[] = Array.isArray(res?.data) ? res.data : [];
     // 后端返回扁平结构，子菜单 path 是相对路径（如 ship），
     // 需按 parentId 拼出完整路由（/order + ship → /order/ship）再做 access 匹配

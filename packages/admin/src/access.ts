@@ -15,7 +15,10 @@ export default (initialState: AdminInitialState) => {
     menuDashboard: has('/dashboard'),
     menuSystem: has('/system'),
     menuStore: has('/store'),
+    menuMember: has('/member') && Number(localStorage.getItem('storeid')) === 0,
     menuProduct: has('/product'),
+    menuProductList: has('/product/list'),
+    menuSku: has('/product/sku'),
     menuOrder: has('/order'),
     // 发货管理：仅商家角色账号由后端下发 /order/ship 路径，平台管理员不下发即隐藏
     menuOrderShip: has('/order/ship'),

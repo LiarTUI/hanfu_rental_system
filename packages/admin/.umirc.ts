@@ -34,7 +34,13 @@ export default defineConfig({
       component: '@/pages/Dashboard',
     },
     {
+      path: '/account',
+      name: '账号设置',
+      component: '@/pages/Account',
+    },
+    {
       path: '/order',
+      access: 'menuOrder',
       name: '订单管理',
       routes: [
         {
@@ -53,15 +59,18 @@ export default defineConfig({
     },
     {
       path: '/product',
+      access: 'menuProduct',
       name: '商品管理',
       routes: [
         {
           path: '/product/list',
+          access: 'menuProductList',
           component: '@/pages/product/list',
           name: '商品列表',
         },
         {
           path: '/product/sku',
+          access: 'menuSku',
           component: '@/pages/product/sku',
           name: 'SKU 管理',
         },
@@ -82,6 +91,7 @@ export default defineConfig({
     },
     {
       path: '/member',
+      access: 'menuMember',
       name: '用户管理',
       routes: [
         {

@@ -59,8 +59,8 @@ export async function getProfile() {
 }
 
 /**
- * 保存量体档案。后端接口尚未提供，契约见个人中心对接说明：
- * PUT /api/user/profile，body 为 MeasurePayload，成功返回更新后的 ProfileData。
+ * 保存量体档案。
+ * PUT /api/user/profile，body 为 ProfileSavePayload，成功返回更新后的 ProfileData。
  */
 export async function updateProfile(data: ProfileSavePayload) {
   return request<ProfileResult>('/api/user/profile', {

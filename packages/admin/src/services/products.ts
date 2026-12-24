@@ -51,6 +51,7 @@ export type ProductSavePayload = {
   maxRentPeriod?: number | null;
   cleaningFee?: number;
   coverUrl?: string | null;
+  sceneIds?: string[];
   skus?: ProductSkuDraft[];
 };
 

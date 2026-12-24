@@ -16,16 +16,17 @@ export function periodDays(item: CartItemData) {
   }
   const start = Date.parse(item.rentStartDate);
   const end = Date.parse(item.rentEndDate);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
     return 1;
   }
-  return Math.round((end - start) / 86400000) + 1;
+  return Math.round((end - start) / 86400000);
 }
 
-/** 展示口径：租金 × 天数 + 洗护（与下单总额一致，不含押金） */
+/** 展示口径：租金 × 计费单位数 + 洗护（与下单总额一致，不含押金） */
 export function itemPayable(item: CartItemData) {
   const days = periodDays(item);
-  return item.rentPrice * days + (item.cleaningFee ?? 0);
+  const units = item.rentUnit === 2 ? Math.ceil(days / 7) : days;
+  return item.rentPrice * units + (item.cleaningFee ?? 0);
 }
 
 export function groupCartByStore(items: CartItemData[]): StoreCartGroup[] {

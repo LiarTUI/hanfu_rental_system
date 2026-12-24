@@ -3,6 +3,7 @@ import type { TableColumnsType } from 'antd';
 import { Form, Input, message, Modal, Select, Tabs, Tag } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CustomTable } from 'shared';
+import GarmentList from '../GarmentList';
 import { ORDER_STATUS, type OrderData } from '../list/type';
 
 // 商家端发货管理——仅商家角色可见（access: 'menuOrderShip'）
@@ -66,6 +67,12 @@ function MerchantShip() {
       key: 'orderNo',
       width: 190,
       ellipsis: true,
+    },
+    {
+      title: '待核对衣件',
+      key: 'garments',
+      width: 260,
+      render: (_, order) => <GarmentList order={order} />,
     },
     {
       title: '用户ID',
@@ -219,6 +226,10 @@ function MerchantShip() {
         }}
         destroyOnHidden
       >
+        <div style={{ marginBottom: 18 }}>
+          <strong>发货清单 · 共 {shipRecord?.items?.length ?? 0} 件</strong>
+          <GarmentList order={shipRecord} />
+        </div>
         <Form form={form} layout="vertical" preserve={false}>
           <Form.Item
             name="expressCompany"

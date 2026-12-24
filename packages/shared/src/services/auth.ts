@@ -18,11 +18,17 @@ export async function register(params: {
   password: string;
   phone?: string;
 }) {
-  return request<{ success: boolean; errorMsg?: string }>(
-    '/api/user/register',
-    {
-      method: 'POST',
-      data: params,
-    },
-  );
+  return request<{
+    success: boolean;
+    errorMsg?: string;
+    data?: {
+      userId: string | number;
+      username: string;
+      avatar: string | null;
+      token: string;
+    };
+  }>('/api/user/register', {
+    method: 'POST',
+    data: params,
+  });
 }

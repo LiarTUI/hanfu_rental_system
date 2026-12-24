@@ -12,6 +12,16 @@ export type MyOrderData = {
   rentEndDate: string;
   totalAmount: number; // 应付总额（租金 + 洗涤费）
   depositAmount: number; // 押金
+  depositDeduction?: number | null;
+  depositRefund?: number | null;
+  settledAt?: string | null;
+  items?: {
+    skuId: string;
+    productName?: string | null;
+    productCover?: string | null;
+    size?: string | null;
+    lineTotal?: number | null;
+  }[];
   trackingNoSend: string | null;
   trackingNoReturn: string | null;
   createTime: string;
@@ -27,7 +37,7 @@ export const getMyOrders = () => {
   return request<{ success: boolean; data?: MyOrderData[] }>('/api/order/my');
 };
 
-// 下单：金额后端算（租金×天数 + 洗涤费 + 押金），productId 由 skuId 反查故不传
+// 下单：金额后端算（租金×计费单位数 + 洗涤费 + 押金），productId 由 skuId 反查故不传
 // 后端校验：SKU 档期冲突 / 商品上架 / minRentPeriod
 // 返回 data 含订单 id / 订单号 / 金额明细，供下单成功后的收银台展示（方案A契约，
 // 后端未扩展 orderNo/totalAmount/depositAmount 时前端降级为本地计算兜底）；失败 errorMsg 为档期冲突等业务原因

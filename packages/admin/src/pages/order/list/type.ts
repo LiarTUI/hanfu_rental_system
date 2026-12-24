@@ -5,13 +5,22 @@ export type OrderData = {
   userId: number;
   storeId: number;
   orderNo: string;
-  // 0待支付/1待发货/2租赁中/3待归还/4结算定损中/5已完成/6已退款关闭
+  items?: {
+    skuId: string;
+    skuCode?: string;
+    productName?: string;
+    size?: string;
+  }[];
+  // 0待支付/1待发货/2运输中/3已送达/4返还中/5查验中/6已完成/7已关闭
   status: number;
   createTime: string;
   updateTime: string;
   rentStartDate: string;
   rentEndDate: string;
   totalAmount: number; // 租金总额（实付）
+  depositDeduction?: number | null;
+  depositRefund?: number | null;
+  settledAt?: string | null;
   depositAmount: number; // 押金总额
   platformCommission: number; // 平台抽成
   merchantIncome: number; // 商家实际入账

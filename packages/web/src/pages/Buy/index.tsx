@@ -8,6 +8,7 @@ import { Button, DatePicker, message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 import { useAuth } from 'shared';
+import { FavoriteButton } from '../Favorites';
 import styles from './index.less';
 
 // 无上限时的技术兜底（maxRentPeriod=null 表示不设上限，仅防御异常值）
@@ -290,6 +291,7 @@ export default function Buy() {
                 {product.dynasty} · {product.category}
               </p>
               <h1 className={styles.name}>{product.name}</h1>
+              {id && <FavoriteButton id={id} />}
               <hr className={styles.divider} />
 
               <div className={styles.priceRow}>

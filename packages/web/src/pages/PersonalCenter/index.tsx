@@ -23,6 +23,7 @@ import {
 import { useEffect, useState } from 'react';
 import { IconFont, ORDER_STATUS, useAuth } from 'shared';
 import { uploadAvatar } from '../../services/user';
+import { FavoriteList } from '../Favorites';
 import DepositPanel from './DepositPanel';
 import MeasurePanel from './MeasurePanel';
 import { formatYuan, sumDepositCents } from './deposit';
@@ -195,7 +196,10 @@ function PersonalCenter() {
     let rating = 5;
     let content = '';
     Modal.confirm({
-      title: `评价「${o.productName || '华衿衣衫'}」`,
+      title:
+        (o.items?.length ?? 0) > 1
+          ? '评价整笔订单'
+          : `评价「${o.productName || '华衿衣衫'}」`,
       content: (
         <div>
           <div style={{ marginBottom: 12 }}>
@@ -286,6 +290,13 @@ function PersonalCenter() {
   );
   const frozenCents = sumDepositCents(orders, 'frozen');
   void profileMenuRev;
+  const completed = orders.filter((o) => Number(o.status) === 6).length;
+  const tier =
+    completed >= 10 ? '金桂会员' : completed >= 3 ? '玉兰会员' : '注册会员';
+  const milestone =
+    completed >= 10
+      ? '已达最高等级'
+      : '再履约 ' + ((completed >= 3 ? 10 : 3) - completed) + ' 单升级';
   const menuNotes: Record<string, string> = {
     contract: '订单',
     deposit: ordersLoading
@@ -334,8 +345,18 @@ function PersonalCenter() {
               <p className={styles.userName}>
                 {user?.username || (isLogin ? '已登录' : '暂未登录')}
               </p>
-              {/* TODO: 会员身份标签，后续接接口 */}
-              <p className={styles.userTag}>云裳雅客</p>
+              <p className={styles.userTag}>
+                {!isLogin
+                  ? '访客'
+                  : ordersLoading
+                  ? '注册会员'
+                  : tier + ' · 已履约 ' + completed + ' 单'}
+              </p>
+              {isLogin && !ordersLoading && (
+                <small title="履约满 3 单为玉兰会员，满 10 单为金桂会员">
+                  {milestone}
+                </small>
+              )}
             </div>
           </div>
 
@@ -418,14 +439,43 @@ function PersonalCenter() {
                             <p className={styles.dateValue}>
                               {o.rentStartDate} ~ {o.rentEndDate}
                             </p>
+                            {o.items?.length ? (
+                              o.items.map((item) => (
+                                <p key={item.skuId} className={styles.infoLine}>
+                                  {item.productName || '华衿衣衫'}
+                                  {item.size ? `（${item.size} 码）` : ''}
+                                  {item.lineTotal != null &&
+                                    ` · ¥${item.lineTotal}`}
+                                </p>
+                              ))
+                            ) : (
+                              <p className={styles.infoLine}>
+                                {o.productName || '华衿衣衫'} {o.size}
+                              </p>
+                            )}
                             <p className={styles.infoLine}>
-                              方案：{o.productName || '华衿衣衫'}
-                              {o.size ? `（${o.size} 码）` : ''}
+                              租金及洗护合计 ¥{o.totalAmount}
                             </p>
                           </div>
 
                           <div className={styles.cardImgs}>
-                            {o.productCover ? (
+                            {o.items?.length ? (
+                              o.items.map((item) =>
+                                item.productCover ? (
+                                  <img
+                                    key={item.skuId}
+                                    className={styles.cardImg}
+                                    src={item.productCover}
+                                    alt={item.productName ?? ''}
+                                  />
+                                ) : (
+                                  <div
+                                    key={item.skuId}
+                                    className={styles.imgPlaceholder}
+                                  />
+                                ),
+                              )
+                            ) : o.productCover ? (
                               <img
                                 className={styles.cardImg}
                                 src={o.productCover}
@@ -442,6 +492,8 @@ function PersonalCenter() {
                                 ? '押金已结算'
                                 : o.status === 7
                                 ? '押金已释放'
+                                : o.status === 0
+                                ? '押金待支付'
                                 : '押金冻结中'}
                             </p>
                             <p className={styles.deposit}>¥{o.depositAmount}</p>
@@ -513,9 +565,7 @@ function PersonalCenter() {
           ) : activeMenu === 'profile' ? (
             <MeasurePanel />
           ) : (
-            <div className={styles.emptyBlock}>
-              「{currentMenu.label}」板块整理中，敬请期待。
-            </div>
+            <FavoriteList />
           )}
         </Content>
       </Layout>

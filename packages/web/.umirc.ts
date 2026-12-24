@@ -36,7 +36,7 @@ export default defineConfig({
     },
   ],
   npmClient: 'pnpm',
-  utoopack: {},
+  // 使用 Webpack，避免 Utoo 占用后台端口 8002。
   alias: {
     shared: resolve(__dirname, '../shared/src'),
   },

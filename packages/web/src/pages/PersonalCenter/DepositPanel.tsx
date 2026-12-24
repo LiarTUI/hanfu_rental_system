@@ -33,7 +33,7 @@ export default function DepositPanel({ orders, loading }: DepositPanelProps) {
   return (
     <>
       <p className={styles.lead}>
-        冻结中的是已支付、尚未完结的契书押金。已结算按押金原额合计，损扣与退回待账册补齐后再分列。
+        冻结中的是已支付、尚未完结的契书押金。已结算按原押金合计。应退金额为模拟结算记录，不代表实际到账。
       </p>
       <div className={styles.summary}>
         {BUCKETS.map((bucket) => (
@@ -78,10 +78,25 @@ export default function DepositPanel({ orders, loading }: DepositPanelProps) {
                     <p className={styles.depositName}>
                       {order.productName || '华衿衣衫'}
                       {order.size ? `（${order.size} 码）` : ''}
+                      {order.items &&
+                        order.items.length > 1 &&
+                        ` 等 ${order.items.length} 件`}
                     </p>
                     <p className={styles.depositDate}>
                       {order.rentStartDate} ~ {order.rentEndDate}
                     </p>
+                    {bucket === 'settled' && (
+                      <p className={styles.depositDate}>
+                        {order.depositRefund == null ||
+                        order.depositDeduction == null
+                          ? '暂无结算明细'
+                          : `扣款 ¥${formatAmount(
+                              order.depositDeduction,
+                            )} · 应退 ¥${formatAmount(order.depositRefund)} · ${
+                              order.settledAt ?? ''
+                            }`}
+                      </p>
+                    )}
                   </div>
                   <p className={styles.depositAmount}>
                     ¥{formatAmount(order.depositAmount)}

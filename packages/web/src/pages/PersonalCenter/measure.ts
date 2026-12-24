@@ -23,9 +23,11 @@ export function hasMeasure(
 }
 
 export function getProfileMenuNote(
-  user: Pick<
-    ProfileData,
-    'userId' | 'height' | 'weight' | 'bust' | 'waist' | 'hip' | 'bodyShape'
+  user: Partial<
+    Pick<
+      ProfileData,
+      'userId' | 'height' | 'weight' | 'bust' | 'waist' | 'hip' | 'bodyShape'
+    >
   > | null,
 ): string {
   if (hasMeasure(user)) return '已建档';

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { getMarketProducts, type MarketProduct } from '@/services/product';
+import { useEffect, useState } from 'react';
 import styles from './index.less';
 
 // ========== 数据结构：朝代（父选项）→ 子选项组 → 词条 ==========
@@ -272,31 +273,78 @@ const DYNASTIES: Dynasty[] = [
 ];
 
 // ========== 知识词条正文 ==========
-// TODO: 后续接入接口/补全词条后在 ARTICLES 里按 item.key 填充；
-//       img 填本地 import 或接口 URL，为空时显示占位块；未配置的词条自动走兜底模板
-interface Article {
-  title: string;
-  paragraphs: string[];
-  img: string;
-}
-
-const ARTICLES: Record<string, Article> = {
-  'ma-mian-qun': {
-    title: '马面裙的纵横之美',
-    paragraphs: [
-      '马面裙，又名"马面褶裙"。其四裙门的设计，不仅是为了视觉上的端庄平正，更是为了古人骑马出行时的便利。',
-      '两片两裙的结构，光面为"马面"，两侧打褶，动静之间，尽显东方哲学的辩证统一。',
-    ],
-    img: '',
-  },
+const notes: Record<string, string> = {
+  'quju-shenyi':
+    '从侧面看衣襟绕身的走向最清楚。试穿时先固定内襟，再顺着腰线围合外襟，走几步检查下摆有无牵扯。',
+  'zhiju-shenyi':
+    '沿领缘往下看，衣襟的边缘顺着身体垂落。系好腰带后，把腰间余量向两侧理平，能让前幅更舒展。',
+  'han-ruqun':
+    '交叠的领缘与横向裙腰构成两道线条。内领露出一线浅色，能让交领的层次更清楚。',
+  'faguan-jinze':
+    '搭配时先观察冠的高度和巾的包覆范围。发髻要能承托冠体，试戴时可轻轻转头检查是否偏移。',
+  'zu-yupei':
+    '组佩的看点在于各件之间的长短和间距。行走时留意垂饰是否与衣带、裙褶相缠。',
+  'xuan-duan':
+    '观察深色衣料时，可以把视线移到领缘和袖缘。相近的色调也能通过织物光泽和纹理拉开层次。',
+  'jiaoling-banbi':
+    '叠穿时让内层袖子从短袖口自然伸出。肩部若有堆叠，先把内层袖根整理平顺。',
+  'po-qun':
+    '把裙摆展开，可以看到拼片从腰间向下逐渐放宽。比较静立和转身时的下摆，最容易看出拼片带来的变化。',
+  'zaju-chaoshao':
+    '看下摆的尖角和垂带各自落在哪里。搭配时给长短错落的边缘留出空间，避免被外层遮住。',
+  'daxiu-shan':
+    '宽袖垂下和抬起时呈现两种轮廓。拍照时稍稍屈肘，袖底的弧线会自然展开。',
+  'biju-buyao':
+    '发髻决定整体轮廓，步摇则把视线引向垂饰。把垂饰放在耳侧偏后的位置，转头时更从容。',
+  'qixiong-shanqun':
+    '高裙腰让裙幅从胸前向下展开。试穿时分别站立和坐下，检查系带松紧以及裙长。',
+  'tanling-banbi':
+    '开阔的领口适合搭配短项饰。若内搭已有花纹，领缘可以选用素色形成清晰的边界。',
+  'qiyao-ruqun':
+    '腰线是上下装的交界。短衫收进裙腰后，将两侧余量匀开，能减少腰前的堆积。',
+  'daxiu-pibo':
+    '披帛绕过手臂后，两端可留出不同长度。宽袖展开时，披帛能在袖缘之外再画出一道弧线。',
+  'yuanling-pao':
+    '圆领、腰带与袍摆分出三个区域。束带后整理背部余量，抬臂时留出活动空间。',
+  'huadian-mianye':
+    '额间花钿与面颊小点各有重心。可以先选一个位置作主饰，再用较淡的颜色呼应。',
+  yingluo:
+    '多层璎珞的下缘会在胸前形成弧线。先确定最短一层的位置，再调整其余层次，避免压住领缘。',
+  'diexie-dai':
+    '观察带身上的小带与挂件。试搭时先把重量分配到两侧，再检查走动时是否碰到衣摆。',
+  'duijin-beizi':
+    '两条前襟从肩头向下延伸，露出中间的内搭。用深浅不同的面料，可以突出这两道纵线。',
+  feijixiu:
+    '平铺时观察袖身与衣身的连接，穿上后再看腋下余量。搭配高腰裙时留意袖口与腰线的关系。',
+  'moxiong-guodu':
+    '外搭对襟衣时，内层上缘会形成横线。试穿前先调整系带，再检查抬手时的位置。',
+  'baidie-qun':
+    '密集的细褶会在侧光下形成明暗交替的纹理。收纳时顺着褶线折放，更容易保持裙形。',
+  'xuan-qun':
+    '观察裙片的交叠处，迈步时能看见内层的颜色。搭配同色系长裤，可以让露出的层次更柔和。',
+  'song-ku':
+    '裤脚宽窄会改变鞋面露出的面积。选择长外搭时，可以让裤脚和鞋面保留一点色差。',
+  'huaguan-zhenzhu':
+    '花冠的体量集中在发顶，珠饰则把光点带到面部。两者同用时，先确定一处视觉重心。',
+  'qingya-secai':
+    '试试把月白与浅青并置，再用一条深色衣缘收住轮廓。自然光下更容易分辨相近的颜色。',
+  'ma-mian-qun':
+    '正面平整的裙门便于展示完整纹样，两侧的褶在行走时展开。系裙时先把裙门对准身体中线，再理顺侧褶。',
+  'liling-shan-ao':
+    '立领围绕颈部，衣长则决定裙门露出的比例。扣好领扣后转头试一试，确认颈侧仍留有余量。',
+  'jiaoling-ao':
+    '交领的斜线会把视线引向腰侧。若领缘已有醒目的织纹，内搭可选细窄的素色边。',
+  'pifeng-bijia':
+    '挑选外搭时，先比较有袖与无袖的轮廓。比甲能露出内层衣袖，适合展示袖口纹样。',
+  'tieli-yisan':
+    '观察腰部接缝和下摆褶量的分布。束带时顺着原有褶线整理，能保留衣摆展开的空间。',
+  'diji-toumian':
+    '先看发髻的轮廓，再观察簪钗之间的高低关系。左右配重均衡，佩戴时会更稳定。',
+  gongtao:
+    '绦带的绳结和流苏形成一条垂线。把它放在裙门侧边，可以让中央图案完整露出。',
+  yunjian:
+    '云肩沿肩颈铺开，边缘的曲线决定上身轮廓。穿好后从背面检查位置，避免后片被发髻压住。',
 };
-
-// 未配置正文的词条走兜底模板：用词条自带 desc 拼一段简介，保证任意导航项点击都有内容
-const buildArticle = (item: KnowledgeItem): Article => ({
-  title: item.label,
-  paragraphs: [`${item.label}，${item.desc}。`],
-  img: '',
-});
 
 interface KnowLedgeProps {
   // 切换顶部页签：'1' 寻衣 | '2' 量体裁案 | '3' 风物志 | '4' 市集
@@ -338,7 +386,36 @@ function KnowLedge({ setActiveKey }: KnowLedgeProps) {
   const currentItem =
     currentGroup.items.find((i) => i.key === currentKey) ??
     currentGroup.items[0];
-  const article = ARTICLES[currentItem.key] ?? buildArticle(currentItem);
+  const [products, setProducts] = useState<MarketProduct[]>([]);
+  useEffect(() => {
+    getMarketProducts()
+      .then((r) => setProducts(r.data ?? []))
+      .catch(() => setProducts([]));
+  }, []);
+  const periods: Record<string, string> = {
+    xianqin: '先秦',
+    weijin: '魏晋',
+    'sui-tang': '唐制',
+    song: '宋制',
+    ming: '明制',
+  };
+  const samePeriod = products.filter(
+    (product) => product.coverUrl && product.dynasty === periods[dynastyKey],
+  );
+  const words = currentItem.label
+    .split(' / ')
+    .map((word) =>
+      word.replace('马面裙', '马面').replace('齐胸衫裙', '齐胸襦裙'),
+    );
+  const direct = samePeriod.find((product) =>
+    words.some((word) => product.name.includes(word)),
+  );
+  const example =
+    direct ??
+    samePeriod[
+      Array.from(currentKey).reduce((v, c) => v + c.charCodeAt(0), 0) %
+        Math.max(1, samePeriod.length)
+    ];
 
   return (
     <div className={styles.knowLedge}>
@@ -389,24 +466,24 @@ function KnowLedge({ setActiveKey }: KnowLedgeProps) {
         <p className={styles.contentEyebrow}>
           {dynasty.label} · {currentGroup.title} / {currentGroup.en}
         </p>
-        <h2 className={styles.contentTitle}>{article.title}</h2>
-
-        {/* TODO: 词条配图，img 为空时显示占位块 */}
-        {article.img ? (
-          <img
-            className={styles.contentImg}
-            src={article.img}
-            alt={article.title}
-          />
-        ) : (
-          <div className={styles.contentImgPlaceholder} />
+        <h2 className={styles.contentTitle}>{currentItem.label}</h2>
+        <p className={styles.contentPara}>{currentItem.desc}</p>
+        <p className={styles.contentPara}>{notes[currentItem.key]}</p>
+        {example && (
+          <a href={'/buy/' + example.id}>
+            <img
+              className={styles.contentImg}
+              src={example.coverUrl}
+              alt={example.name}
+            />
+            <p>
+              {direct ? '相关在租款式' : '同朝代在租款式'} · {example.name}
+            </p>
+          </a>
         )}
-
-        {article.paragraphs.map((para, idx) => (
-          <p className={styles.contentPara} key={idx}>
-            {para}
-          </p>
-        ))}
+        <button type="button" onClick={() => setActiveKey('4')}>
+          去市集选衣
+        </button>
       </main>
     </div>
   );

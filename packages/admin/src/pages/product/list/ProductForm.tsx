@@ -3,6 +3,7 @@ import {
   type ProductSavePayload,
 } from '@/services/products';
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { request } from '@umijs/max';
 import {
   Button,
   Col,
@@ -41,6 +42,7 @@ export type ProductFormValues = {
   maxRentPeriod?: number | null;
   deposit: number;
   cleaningFee?: number;
+  sceneIds?: string[];
   suitableBodyShape?: string[];
   suitableHeightMin?: number | null;
   suitableHeightMax?: number | null;
@@ -78,10 +80,12 @@ export default function ProductForm({
 }: ProductFormProps) {
   const [form] = Form.useForm<ProductFormValues>();
   const [fileList, setFileList] = useState<UploadFile[]>([]);
+  const [scenes, setScenes] = useState<{ id: string; name: string }[]>([]);
   const isResubmit = mode === 'resubmit';
 
   useEffect(() => {
     if (!open) return;
+    request('/api/tag/scenes').then((r) => setScenes(r.data || []));
     if (initial) {
       form.setFieldsValue({
         name: initial.name,
@@ -125,6 +129,7 @@ export default function ProductForm({
       category: values.category,
       dynasty: values.dynasty,
       color: values.color,
+      sceneIds: values.sceneIds,
       suitableBodyShape: shapes.length ? shapes.join(',') : null,
       suitableHeightMin: values.suitableHeightMin ?? null,
       suitableHeightMax: values.suitableHeightMax ?? null,
@@ -326,7 +331,21 @@ export default function ProductForm({
         <div className={styles.formSection}>适配信息</div>
         <Row gutter={16}>
           <Col span={24}>
-            <Form.Item name="suitableBodyShape" label="适合体型">
+            <Form.Item
+              name="sceneIds"
+              label="推荐场景"
+              rules={[{ required: true, message: '请选择推荐场景' }]}
+            >
+              <Select
+                mode="multiple"
+                options={scenes.map((s) => ({ value: s.id, label: s.name }))}
+              />
+            </Form.Item>
+            <Form.Item
+              name="suitableBodyShape"
+              label="适合体型"
+              rules={[{ required: true, message: '请选择适合体型' }]}
+            >
               <Select
                 mode="multiple"
                 allowClear

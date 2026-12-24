@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { IconFont, useAuth } from 'shared';
 import Home from './components/home';
 import KnowLedge from './components/knowLedge';
+import KnowledgeSearch from './components/KnowledgeSearch';
 import Mall from './components/mall';
 import SmartMatch from './components/smartMatch';
 import styles from './index.less';
@@ -14,6 +15,7 @@ const tabs = [
   { key: '2', label: '量体裁案' },
   { key: '3', label: '风物志' },
   { key: '4', label: '市集' },
+  { key: '5', label: '汉服问答' },
 ];
 function Index() {
   const navigate = useNavigate();
@@ -81,7 +83,7 @@ function Index() {
             renderTabBar={renderTabBar}
             items={tabs}
             centered
-            tabBarGutter={60}
+            tabBarGutter={36}
           />
           <IconFont
             onClick={(e) => handleClick(e, 'cart')}
@@ -100,6 +102,7 @@ function Index() {
           {activeKey === '1' && <Home setActiveKey={setActiveKey} />}
           {activeKey === '2' && <SmartMatch setActiveKey={setActiveKey} />}
           {activeKey === '3' && <KnowLedge setActiveKey={setActiveKey} />}
+          {activeKey === '5' && <KnowledgeSearch />}
           {activeKey === '4' && <Mall setActiveKey={setActiveKey} />}
         </Layout.Content>
       </Layout>

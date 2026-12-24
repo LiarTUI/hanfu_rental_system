@@ -14,15 +14,7 @@ const knowledge = {
   tag: 'KNOWLEDGE BASE / 本周风物',
   title: ['大明风华', '马面裙的纵横之美'],
   desc: '马面裙，又名"马面褶裙"。其四裙门的设计，不仅是为了视觉上的端庄平正，更是为了古人骑马出行时的便利。两片两裙的结构，光面为"马面"，两侧打褶，动静之间，尽显东方哲学的辩证统一。',
-  action: '阅览完整形制拆解',
-  // TODO: 后续对接接口后，把每个单品的 img 填上：
-  //       - 本地图片：import 后放变量，如 img: scene1
-  //       - 接口图片：直接填后端返回的 URL 字符串
-  //       img 为空字符串时会显示灰色占位块
-  items: [
-    { id: 1, name: '孔府旧藏复原图·织金马面', price: 80, img: '' },
-    { id: 2, name: '仿素绸·灰蓝压褶马面', price: 50, img: '' },
-  ],
+  action: '浏览风物志',
 };
 
 const footerText = '© 2026 HUAJIN HANFU PLATFORM. 知识赋能的汉服租赁生态体系。';
@@ -40,9 +32,7 @@ function Home({ setActiveKey }: HomeProps) {
 
   useEffect(() => {
     getScenes().then((res) => setSceneList(res?.data ?? []));
-    getMarketProducts().then((res) =>
-      setMarketList((res?.data ?? []).slice(0, 4)),
-    );
+    getMarketProducts().then((res) => setMarketList(res?.data ?? []));
   }, []);
 
   return (
@@ -111,7 +101,9 @@ function Home({ setActiveKey }: HomeProps) {
             {knowledge.title[1]}
           </h2>
           <p className={styles.knowledgeDesc}>{knowledge.desc}</p>
-          <a className={styles.knowledgeBtn}>{knowledge.action}</a>
+          <a className={styles.knowledgeBtn} onClick={() => setActiveKey('3')}>
+            {knowledge.action}
+          </a>
         </div>
 
         <div className={styles.knowledgeRight}>
@@ -119,24 +111,35 @@ function Home({ setActiveKey }: HomeProps) {
             关联良选单品 <span>Related Items</span>
           </p>
           <div className={styles.relatedList}>
-            {knowledge.items.map((item) => (
-              <div className={styles.relatedCard} key={item.id}>
-                <div className={styles.relatedImgBox}>
-                  {/* TODO: img 为空显示占位块，拿到数据后填 knowledge.items 里的 img 字段即可 */}
-                  {item.img ? (
-                    <img
-                      className={styles.relatedImg}
-                      src={item.img}
-                      alt={item.name}
-                    />
-                  ) : (
-                    <div className={styles.relatedImgPlaceholder} />
-                  )}
-                </div>
-                <p className={styles.relatedName}>{item.name}</p>
-                <p className={styles.relatedPrice}>¥ {item.price} / 日</p>
-              </div>
-            ))}
+            {marketList
+              .filter(
+                (item) =>
+                  item.name.includes('马面') || item.dynasty?.includes('明'),
+              )
+              .slice(0, 2)
+              .map((item) => (
+                <a
+                  className={styles.relatedCard}
+                  key={item.id}
+                  href={'/buy/' + item.id}
+                >
+                  <div className={styles.relatedImgBox}>
+                    {item.coverUrl ? (
+                      <img
+                        className={styles.relatedImg}
+                        src={item.coverUrl}
+                        alt={item.name}
+                      />
+                    ) : (
+                      <div className={styles.relatedImgPlaceholder} />
+                    )}
+                  </div>
+                  <p className={styles.relatedName}>{item.name}</p>
+                  <p className={styles.relatedPrice}>
+                    ¥ {item.rentPrice} / {item.rentUnit === 2 ? '周' : '日'}
+                  </p>
+                </a>
+              ))}
           </div>
         </div>
       </div>
@@ -154,7 +157,7 @@ function Home({ setActiveKey }: HomeProps) {
         </div>
 
         <div className={styles.marketList}>
-          {marketList.map((item) => (
+          {marketList.slice(0, 4).map((item) => (
             <div
               className={styles.marketCard}
               key={item.id}

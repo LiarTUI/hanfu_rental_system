@@ -261,7 +261,11 @@ export default function Cart() {
                                 item.rentEndDate,
                               )}
                               <i>
-                                {days} 日 · ¥{item.rentPrice}/日
+                                {item.rentUnit === 2
+                                  ? Math.ceil(days / 7) + ' 周'
+                                  : days + ' 日'}{' '}
+                                · ¥{item.rentPrice}/
+                                {item.rentUnit === 2 ? '周' : '日'}
                               </i>
                             </p>
                           </div>

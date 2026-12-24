@@ -377,7 +377,7 @@ function SmartMatch({ setActiveKey }: SmartMatchProps) {
                     </div>
                     <p className={styles.recMeta}>
                       {item.dynasty ?? ''}
-                      {item.rent_price != null && `｜¥${item.rent_price}/日`}
+                      {item.rent_price != null && `｜¥${item.rent_price}`}
                       {item.sizes?.length > 0 && `｜${item.sizes.join(' / ')}`}
                     </p>
                     <ul className={styles.recReasons}>
